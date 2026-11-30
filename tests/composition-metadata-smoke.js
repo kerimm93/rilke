@@ -37,12 +37,12 @@ const context = {
 vm.createContext(context);
 const names = ['compositionDisplayTitle','compositionNote','isCompositionStatus','compositionStatus','compositionStatusLabel',
   'compositionUsageLookup','compositionUsageDescription','refreshCompositionCardUsage','refreshCompositionMetadataViews','renderCompList',
-  'persistCompositionMetadata','doEditComp','changeCompositionStatus','doCreateComp',
+  'persistCompositionMetadata','doEditComp','changeCompositionStatus','doCreateComp','makeComposition',
   'openEditCompModal','renderCompDetail','renderCardsList','renderCardTree','cardItemHtml',
-  'rootCards','childrenOf','allActiveCards','cardTreeOrder','findComp','findCard',
+  'rootCards','childrenOf','allActiveCards','cardTreeOrder','findComp','findCard','cardMatchesSearch',
   'ensureStateWritable','isStateWritable','save','enqueueStateWrite','cloneState',
   'isCredentialKey','sanitizeBackupValue','buildBackupSnapshotFromState',
-  'addCardToComp','removeCompCard','doDeleteComp'];
+  'addCardToComp','insertCompositionCard','removeCompCard','doDeleteComp'];
 // One-line declarations cannot use the multiline closing-line extractor.
 const oneLine = new Set(['findComp','findCard','rootCards','childrenOf','allActiveCards']);
 const code = names.map(name=>oneLine.has(name) ? html.match(new RegExp(`function ${name}\\([^\\n]+`))[0] : source(name)).join('\n');

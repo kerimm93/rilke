@@ -84,7 +84,7 @@ vm.createContext(context);
 const names = ['findCard', 'findComp', 'compositionNote', 'isCompositionStatus', 'compositionStatus', 'compositionStatusLabel', 'compositionUsageLookup', 'compositionUsageDescription', 'refreshCompositionCardUsage', 'refreshCompositionMetadataViews', 'persistCompositionMetadata', 'compositionsForCard', 'compositionDisplayTitle',
   'openCompositionFromCard', 'renderCompositionBacklinks', 'renderCardDetail', 'renderCards',
   'switchTab', 'renderComposition', 'renderCompList', 'renderCompDetail', 'renderCompPreview',
-  'addCardToComp', 'removeCompCard', 'doEditComp', 'doDeleteComp', 'isKeyboardFormControl'];
+  'addCardToComp', 'insertCompositionCard', 'removeCompCard', 'doEditComp', 'doDeleteComp', 'isKeyboardFormControl'];
 new vm.Script(names.map(functionSource).join('\n'), {filename:'index.html:composition-backlinks-smoke'}).runInContext(context);
 const renderComposition = context.renderComposition;
 context.renderComposition = () => { compositionRenders++; renderComposition(); };

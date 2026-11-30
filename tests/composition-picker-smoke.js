@@ -68,7 +68,7 @@ const names = [
   'refreshCompositionCardUsage', 'findComp', 'rootCards', 'childrenOf', 'allActiveCards', 'cardTreeOrder',
   'normalizeCrossReferenceSearch', 'fuzzySubsequenceScore',
   'crossReferenceSearchScore', 'rankCrossReferenceCards',
-  'compositionPickerCards', 'renderCompCardPicker', 'addCardToComp', 'removeCompCard'
+  'compositionPickerCards', 'renderCompCardPicker', 'addCardToComp', 'insertCompositionCard', 'removeCompCard'
 ];
 vm.createContext(context);
 new vm.Script(names.map(functionSource).join('\n'), {filename:'index.html:composition-picker-smoke'}).runInContext(context);
