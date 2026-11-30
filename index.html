@@ -151,8 +151,26 @@ a{color:var(--accent);text-decoration:none}
 .comp-item.selected{border-color:var(--accent);background:var(--surface-2)}
 .comp-card{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:6px}
 .comp-card .handle{cursor:grab;color:var(--ink-dim);user-select:none;font-size:1.1rem;line-height:1}
-.comp-card .text{flex:1;font-size:0.88rem}
+.comp-card-body{flex:1;min-width:0;overflow-wrap:anywhere}
+.comp-card .text,.comp-insert-card .text{font-size:0.88rem;white-space:pre-wrap}
 .comp-card .sid{font-family:var(--mono);font-size:0.7rem;color:var(--ink-dim);white-space:nowrap}
+.comp-card-comment{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.comp-card-comment .detail-comment{margin-bottom:4px}
+.comp-card-controls{display:flex;gap:4px}
+.comp-return{margin-bottom:10px}
+.comp-workflow-fields{border:0;min-width:0}
+.comp-workflow-list{display:grid;gap:6px;max-height:42vh;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+.comp-workflow-list .btn,.comp-insert-position{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:44px}
+.comp-workflow-list .btn{display:block}
+.comp-workflow-list .btn:disabled{cursor:default}
+.comp-insert-position{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;font-size:0.82rem}
+.comp-insert-position:has(:checked){background:var(--accent-soft);border-color:var(--ink)}
+.comp-insert-card{padding:6px 10px;overflow-wrap:anywhere}
+.comp-workflow-feedback{margin-top:8px;font-size:0.85rem}
+.comp-workflow-feedback:empty{display:none}
+#composition-workflow .modal-actions{flex-wrap:wrap}
+#composition-workflow h3{overflow-wrap:anywhere}
+.comp-card-comment .btn,.comp-return,#card-add-to-composition,#comp-workflow-new,#composition-workflow .modal-actions .btn{min-height:44px}
 .comp-picker-item{display:block;width:100%;text-align:left}
 .comp-picker-item:disabled{cursor:default;color:var(--ink);opacity:1}
 .comp-picker-item:disabled:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -186,6 +204,12 @@ a{color:var(--accent);text-decoration:none}
 .aim-workspace textarea{width:100%;box-sizing:border-box;min-height:150px;background:var(--surface);color:var(--ink);padding:14px;font:inherit;line-height:1.6;border:1px solid var(--border);border-radius:var(--r)}
 .aim-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 @media(max-width:600px){.aim-pair{grid-template-columns:1fr}.aim-workspace{padding:14px}.aim-source p{max-height:26vh}}
+@media(max-width:600px){
+  .comp-card{flex-wrap:wrap}
+  .comp-card-body{flex-basis:calc(100% - 30px)}
+  .comp-card-controls{margin-left:auto}
+  #comp-workflow-search,.comp-workflow-fields input:not([type=radio]),.comp-workflow-fields textarea{font-size:16px}
+}
 /* ═══ RESPONSIVE ═══ */
 @media(max-width:900px){
   .main{flex-direction:column;height:auto}
@@ -230,7 +254,7 @@ a{color:var(--accent);text-decoration:none}
   </div>
   <div class="panel panel-center" id="cards-detail">
     <div class="empty" id="cards-empty"><div class="icon">✎</div>Wähle eine Karte oder erstelle eine neue.</div>
-    <div id="card-detail-content" style="display:none"></div>
+    <div id="card-detail-content" tabindex="-1" style="display:none"></div>
   </div>
   <div class="panel panel-right" id="cards-actions">
     <div id="card-actions-content"></div>
@@ -357,6 +381,7 @@ var UI = {
   selectedCardUid: '',
   selectedRelationUid: '',
   selectedCompositionUid: '',
+  compositionOrigin: null,
   searchQuery: '',
   showArchived: false
 };
@@ -1490,7 +1515,7 @@ function save() {
   return op;
 }
 var _saveTimer = null;
-function saveDebounced() { if (_syncInProgress) { toast('Sync läuft – Änderungen sind kurzzeitig gesperrt.'); return; } clearTimeout(_saveTimer); _saveTimer = setTimeout(function(){ save(); }, 400); }
+function saveDebounced() { if (_syncInProgress) { toast('Sync läuft – Änderungen sind kurzzeitig gesperrt.'); return; } clearTimeout(_saveTimer); _saveTimer = setTimeout(function(){ _saveTimer = null; save(); }, 400); }
 
 // ─── Card helpers ───
 function findCard(u) { return S.cards.find(function(c){return c.uid===u}); }
@@ -1755,10 +1780,14 @@ function updateCard(cardUid, fields) {
   if (!ensureStateWritable()) return false;
   var c = findCard(cardUid);
   if (!c) return false;
-  Object.keys(fields).forEach(function(k){ c[k] = fields[k]; });
-  c.updatedAt = now();
+  applyCardFields(c, fields);
   saveDebounced();
   return true;
+}
+
+function applyCardFields(card, fields) {
+  Object.assign(card, fields);
+  card.updatedAt = now();
 }
 
 function deleteCard(cardUid, skipWritableCheck) {
@@ -1887,7 +1916,7 @@ function rankCrossReferenceCards(query, cards) {
 }
 
 // ─── Composition helpers ───
-function findComp(u) { return S.compositions.find(function(c){return c.uid===u}); }
+function findComp(u) { return S.compositions.find(function(c){return c && c.uid===u}); }
 
 function compositionsForCard(cardUid) {
   return (Array.isArray(S.compositions) ? S.compositions : []).filter(function(comp){
@@ -1977,10 +2006,40 @@ function openCompositionFromCard(compUid) {
     return item && item.uid === compUid;
   });
   if (!comp) return;
+  if (UI.tab === 'cards') {
+    var card = findCard(UI.selectedCardUid);
+    var panel = $('cards-list-panel');
+    UI.compositionOrigin = card && card.status !== 'archived' ?
+      {cardUid:card.uid, treeScroll:panel ? panel.scrollTop : 0} : null;
+  }
   UI.selectedCompositionUid = compUid;
   switchTab('composition');
   var title = $('comp-detail-title');
   if (title) title.focus();
+}
+
+function returnToCompositionOrigin() {
+  if ($('modal-overlay').classList.contains('open') || _compositionMetadataSaving || _syncInProgress) return;
+  var origin = UI.compositionOrigin;
+  if (!origin) return;
+  var card = findCard(origin.cardUid);
+  if (!card || card.status === 'archived') {
+    UI.compositionOrigin = null;
+    renderCompDetail();
+    toast('Die Ausgangskarte ist nicht mehr verfügbar.');
+    return;
+  }
+  UI.selectedCardUid = card.uid;
+  if (!cardMatchesSearch(card, UI.searchQuery.toLowerCase())) {
+    UI.searchQuery = $('card-search').value = '';
+  }
+  switchTab('cards');
+  $('cards-list-panel').scrollTop = origin.treeScroll;
+  if (window.matchMedia('(max-width: 900px)').matches || !focusSelectedCardElement(true)) {
+    var detail = $('card-detail-content');
+    detail.focus({preventScroll:true});
+    detail.scrollIntoView({block:'start'});
+  }
 }
 
 function renderCompositionBacklinks(compositions) {
@@ -2005,6 +2064,7 @@ function renderCompositionBacklinks(compositions) {
 
 // ─── Tab switching ───
 function switchTab(tab) {
+  if (tab !== 'composition') UI.compositionOrigin = null;
   UI.tab = tab;
   ['cards','brainstorm','composition'].forEach(function(t){
     var el = $('view-'+t);
@@ -2065,6 +2125,8 @@ function openModal(html) {
   overlay.classList.add('open');
 }
 function closeModal() {
+  var workflow = $('composition-workflow');
+  if (workflow && workflow.getAttribute('aria-busy') === 'true') return;
   cancelModalAutofocus();
   var returnFocusElement = _modalReturnFocusElement;
   var returnsToCard = _modalReturnsToCard;
@@ -2548,15 +2610,17 @@ async function gistSyncManual(){ if(_aimSaving){ toast('AIM wird gespeichert –
 
 function renderCards() { renderCardsList(); renderCardDetail(); renderCardActions(); }
 
+function cardMatchesSearch(card, query) {
+  return (card.text||'').toLowerCase().includes(query) || (card.comment||'').toLowerCase().includes(query) || (card.sid||'').toLowerCase().includes(query);
+}
+
 function renderCardsList() {
   var container = $('cards-tree');
   var q = (UI.searchQuery || '').toLowerCase();
   var usageLookup = compositionUsageLookup();
   var roots = rootCards();
   if (q) {
-    var matches = allActiveCards().filter(function(c){
-      return (c.text||'').toLowerCase().includes(q) || (c.comment||'').toLowerCase().includes(q) || (c.sid||'').toLowerCase().includes(q);
-    });
+    var matches = allActiveCards().filter(function(c){ return cardMatchesSearch(c, q); });
     if (matches.length > 0 && !matches.some(function(c){ return c.uid === UI.selectedCardUid; })) UI.selectedCardUid = matches[0].uid;
     container.innerHTML = matches.length === 0 ? '<div class="empty" style="padding:20px"><div class="icon">⌕</div>Keine Treffer</div>' : '';
     matches.forEach(function(c){ container.innerHTML += cardItemHtml(c, usageLookup); });
@@ -2621,6 +2685,7 @@ function renderCardActions() {
     '<div class="detail-label">Aktionen</div>' +
     '<div class="btn-group" style="flex-direction:column">' +
       '<button class="btn" onclick="openEditCardModal(\''+c.uid+'\')">✏ Bearbeiten</button>' +
+      (c.status !== 'archived' ? '<button id="card-add-to-composition" class="btn" onclick="openAddToComposition()">Zu Komposition hinzufügen</button>' : '') +
       '<button class="btn" onclick="openNewCardModal(\''+c.uid+'\',\'child\')">↳ Unterkarte</button>' +
       '<button class="btn" onclick="openNewCardModal(\''+c.parentUid+'\',\'sibling\')">↔ Schwesterkarte</button>' +
       '<button class="btn" onclick="openSplitModal(\''+c.uid+'\')">✂ Text splitten</button>' +
@@ -3356,27 +3421,252 @@ function doCreateComp() {
   if (!ensureStateWritable()) return;
   var title = $('m-title').value.trim();
   if (!title) { toast('Titel fehlt'); return; }
-  var c = { uid: 'comp_'+uid(), title: title, cardUids: [], note: '', status: 'draft', createdAt: now(), updatedAt: now() };
+  var c = makeComposition(title, []);
   S.compositions.push(c); UI.selectedCompositionUid = c.uid;
   saveDebounced(); closeModal(); renderComposition(); toast('Komposition erstellt');
+}
+
+function makeComposition(title, cardUids) {
+  var ts = now();
+  return {uid:'comp_'+uid(), title:title, cardUids:cardUids, note:'', status:'draft', createdAt:ts, updatedAt:ts};
+}
+
+// Use the same queue and committed snapshot as ordinary saves. Publish the candidate
+// only after IndexedDB confirms it, and reject a newer state written by another tab.
+async function commitCompositionWorkflow(change) {
+  if (_aimSaving || _syncInProgress || _compositionMetadataSaving) return 'Speichern oder Sync läuft. Bitte kurz warten.';
+  if (!_persistenceReady || _storageReadOnly || _storageBackend !== 'indexeddb') return 'Der lokale Speicher ist schreibgeschützt.';
+  var hadPendingSave = _saveTimer !== null;
+  clearTimeout(_saveTimer); _saveTimer = null;
+  _compositionMetadataSaving = true;
+  try {
+    var candidate = cloneState(S);
+    change(candidate);
+    candidate._lastExported = now();
+    await _writeQueue;
+    if (_storageReadOnly) return 'Der lokale Speicher ist schreibgeschützt.';
+    await enqueueStateWrite(candidate, stableStringify(_committedStateSnapshot));
+    S = candidate;
+    if (!_storageReadOnly) {
+      recordCommittedState(candidate);
+      _storageWriteError = false;
+      _lastStorageError = null;
+    }
+    return '';
+  } catch(e) {
+    if (e && e.preserveLocalState) {
+      _storageReadOnly = true;
+      handleStorageError('Rilke hat einen neueren IndexedDB-Stand erkannt', e);
+      return e.message;
+    }
+    if (hadPendingSave && !_storageReadOnly) saveDebounced();
+    handleStorageError('Rilke konnte die Änderung nicht speichern', e);
+    return 'Speichern fehlgeschlagen. Deine Eingabe bleibt erhalten. Bitte erneut versuchen.';
+  } finally {
+    _compositionMetadataSaving = false;
+  }
+}
+
+function openCompositionWorkflow(title, fields, submitLabel, onBack) {
+  openModal('<form id="composition-workflow"><h3 tabindex="-1">'+esc(title)+'</h3>' +
+    '<fieldset class="comp-workflow-fields">'+fields+
+    '<div class="modal-actions"><button type="button" class="btn" id="comp-workflow-back">'+(onBack ? 'Zur Auswahl' : 'Abbrechen')+'</button>' +
+    '<button type="submit" class="btn btn-accent">'+submitLabel+'</button></div></fieldset>' +
+    '<div class="comp-workflow-feedback" role="status"></div></form>');
+  $('comp-workflow-back').addEventListener('click', onBack || closeModal);
+  return $('composition-workflow');
+}
+
+async function submitCompositionWorkflow(form, change, refresh, successMessage) {
+  if (form.getAttribute('aria-busy') === 'true') return;
+  var fields = form.querySelector('.comp-workflow-fields');
+  var feedback = form.querySelector('[role="status"]');
+  var focused = document.activeElement;
+  form.setAttribute('aria-busy', 'true');
+  fields.disabled = true;
+  feedback.textContent = 'Wird gespeichert…';
+  var error = await commitCompositionWorkflow(change);
+  form.removeAttribute('aria-busy');
+  fields.disabled = false;
+  if (error) {
+    feedback.textContent = error;
+    if (form.isConnected && form.contains(focused)) focused.focus({preventScroll:true});
+    return;
+  }
+  refresh();
+  if ($('composition-workflow') === form) closeModal();
+  toast(successMessage);
+}
+
+function openAddToComposition(cardUid) {
+  cardUid = cardUid || UI.selectedCardUid;
+  var card = findCard(cardUid);
+  if (!card || card.status === 'archived') return;
+  openModal('<h3>Zu Komposition hinzufügen</h3>' +
+    '<button type="button" class="btn btn-accent" id="comp-workflow-new">Neue Komposition erstellen</button>' +
+    '<div class="field" style="margin-top:12px"><label for="comp-workflow-search">Titel suchen</label>' +
+    '<input id="comp-workflow-search" type="search"></div>' +
+    '<div class="comp-workflow-list" id="comp-workflow-list"></div>' +
+    '<div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Abbrechen</button></div>');
+  var list = $('comp-workflow-list');
+  var search = $('comp-workflow-search');
+  function renderChoices() {
+    var query = search.value.trim().toLowerCase();
+    list.replaceChildren();
+    S.compositions.forEach(function(comp){
+      if (!comp || !Array.isArray(comp.cardUids)) return;
+      var title = compositionDisplayTitle(comp);
+      if (!title.toLowerCase().includes(query)) return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.disabled = comp.cardUids.includes(cardUid);
+      button.textContent = title;
+      var meta = document.createElement('span');
+      meta.className = 'comp-picker-status';
+      meta.textContent = compositionStatusLabel(comp)+' · '+comp.cardUids.length+
+        (comp.cardUids.length === 1 ? ' Karte' : ' Karten')+(button.disabled ? ' · Bereits enthalten' : '');
+      button.appendChild(meta);
+      button.addEventListener('click', function(){ openCompositionInsertion(cardUid, comp.uid); });
+      list.appendChild(button);
+    });
+    if (!list.childElementCount) list.textContent = query ? 'Keine Treffer' : 'Keine Kompositionen vorhanden';
+  }
+  $('comp-workflow-new').addEventListener('click', function(){ openCompositionCreationFromCard(cardUid); });
+  search.addEventListener('input', renderChoices);
+  renderChoices();
+  $('comp-workflow-new').focus();
+}
+
+function compositionSourceAvailable(cardUid, form) {
+  var card = findCard(cardUid);
+  if (card && card.status !== 'archived' && !S.deletedIds[cardUid]) return true;
+  form.querySelector('[role="status"]').textContent = 'Die Ausgangskarte ist nicht mehr verfügbar.';
+  return false;
+}
+
+function refreshAfterCompositionInsertion(cardUid) {
+  if (UI.tab === 'cards') {
+    refreshCompositionCardUsage();
+    if (UI.selectedCardUid === cardUid) renderCardDetail();
+  } else if (UI.tab === 'composition') {
+    refreshCompositionMetadataViews();
+    renderCompPreview(); renderCompCardPicker();
+  }
+}
+
+function openCompositionInsertion(cardUid, compUid, message) {
+  var comp = findComp(compUid);
+  if (!comp || comp.cardUids.includes(cardUid)) {
+    openAddToComposition(cardUid);
+    toast(comp ? 'Karte bereits enthalten' : 'Diese Komposition ist nicht mehr verfügbar.');
+    return;
+  }
+  var order = comp.cardUids.slice();
+  var positions = order.concat([null]).map(function(uid, index){
+    var label = index === 0 && order.length ? 'Hier am Anfang einfügen' :
+      index === order.length && order.length ? 'Am Ende einfügen' : 'Hier einfügen';
+    var position = '<label class="comp-insert-position"><input type="radio" name="position" value="'+index+'" required>'+label+'</label>';
+    if (index === order.length) return position;
+    var card = findCard(uid);
+    return position+'<div class="comp-insert-card">'+(card ?
+      '<div class="detail-meta">'+esc(card.sid)+'</div><div class="text">'+esc(truncate(card.text, 180))+'</div>' :
+      '<div class="detail-meta">Karte nicht verfügbar</div>')+'</div>';
+  }).join('');
+  var form = openCompositionWorkflow(compositionDisplayTitle(comp),
+    '<fieldset class="comp-workflow-fields"><legend class="detail-label">Einfügeposition wählen</legend>' +
+    '<div class="comp-workflow-list">'+positions+'</div></fieldset>',
+    'An dieser Position einfügen', function(){ openAddToComposition(cardUid); });
+  form.querySelector('h3').focus();
+  if (message) form.querySelector('[role="status"]').textContent = message;
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+    if (!compositionSourceAvailable(cardUid, form)) return;
+    var current = findComp(compUid);
+    if (!current || stableStringify(current.cardUids) !== stableStringify(order)) {
+      openCompositionInsertion(cardUid, compUid, 'Die Reihenfolge wurde geändert. Bitte wähle die Position erneut.');
+      return;
+    }
+    var selected = form.querySelector('input[name="position"]:checked');
+    if (!selected) return;
+    var index = Number(selected.value);
+    submitCompositionWorkflow(form, function(candidate){
+      insertCompositionCard(candidate.compositions.find(function(item){ return item && item.uid === compUid; }), cardUid, index);
+    }, function(){ refreshAfterCompositionInsertion(cardUid); }, 'Karte hinzugefügt');
+  });
+}
+
+function openCompositionCreationFromCard(cardUid) {
+  var form = openCompositionWorkflow('Neue Komposition erstellen',
+    '<div class="field"><label for="comp-workflow-title">Titel</label><input id="comp-workflow-title" required></div>',
+    'Erstellen');
+  scheduleModalAutofocus('comp-workflow-title');
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+    if (!compositionSourceAvailable(cardUid, form)) return;
+    var title = $('comp-workflow-title').value.trim();
+    if (!title) { form.querySelector('[role="status"]').textContent = 'Titel fehlt.'; $('comp-workflow-title').focus(); return; }
+    submitCompositionWorkflow(form, function(candidate){
+      candidate.compositions.push(makeComposition(title, [cardUid]));
+    }, function(){ refreshAfterCompositionInsertion(cardUid); }, 'Komposition erstellt');
+  });
+}
+
+function openCompositionCardComment(index) {
+  var comp = findComp(UI.selectedCompositionUid);
+  var cardUid = comp && comp.cardUids[index];
+  var card = findCard(cardUid);
+  if (!card || card.status === 'archived') return;
+  var original = card.comment || '';
+  var form = openCompositionWorkflow('Kommentar zu Karte '+card.sid,
+    '<div class="field"><label for="comp-workflow-comment">Kartenkommentar</label>' +
+    '<textarea id="comp-workflow-comment" rows="5"></textarea></div>', 'Speichern');
+  var input = $('comp-workflow-comment');
+  input.value = original;
+  scheduleModalAutofocus(input.id);
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+    if (!compositionSourceAvailable(cardUid, form)) return;
+    if ((findCard(cardUid).comment || '') !== original) {
+      form.querySelector('[role="status"]').textContent = 'Der Kartenkommentar wurde inzwischen geändert. Kopiere deinen Entwurf und öffne den aktuellen Kommentar erneut.';
+      return;
+    }
+    var comment = input.value.trim();
+    if (comment === original) { closeModal(); return; }
+    submitCompositionWorkflow(form, function(candidate){
+      applyCardFields(candidate.cards.find(function(item){ return item.uid === cardUid; }), {comment:comment});
+    }, function(){
+      if (UI.tab === 'cards') renderCards();
+      else refreshCompositionMetadataViews();
+    }, 'Kartenkommentar gespeichert');
+  });
 }
 
 function renderCompDetail() {
   var el = $('comp-detail');
   var comp = findComp(UI.selectedCompositionUid);
-  if (!comp) { el.innerHTML = '<div class="empty"><div class="icon">\ud83d\udcdc</div>W\u00e4hle oder erstelle eine Komposition</div>'; return; }
+  var origin = UI.compositionOrigin && findCard(UI.compositionOrigin.cardUid);
+  if (!origin || origin.status === 'archived') UI.compositionOrigin = null;
+  var returnButton = UI.compositionOrigin ?
+    '<button type="button" class="btn comp-return" onclick="returnToCompositionOrigin()">← Zurück zu Karte '+esc(origin.sid)+'</button>' : '';
+  if (!comp) { el.innerHTML = returnButton+'<div class="empty"><div class="icon">\ud83d\udcdc</div>W\u00e4hle oder erstelle eine Komposition</div>'; return; }
   var cardsHtml = comp.cardUids.map(function(cuid, idx){
     var c = findCard(cuid); if (!c) return '';
     return '<div class="comp-card" data-idx="'+idx+'">' +
       '<span class="handle" title="Ziehen zum Sortieren">\u2807</span>' +
-      '<span class="sid">'+esc(c.sid)+'</span>' +
-      '<span class="text">'+esc(c.text)+'</span>' +
+      '<div class="comp-card-body"><div class="sid">'+esc(c.sid)+'</div>' +
+      '<div class="text">'+esc(c.text)+'</div>' +
+      '<div class="comp-card-comment">'+(c.comment ? '<div class="detail-label">Kommentar</div>' : '')+'<div class="detail-comment">'+
+        (c.comment ? esc(c.comment) : 'Noch kein Kommentar')+'</div>' +
+        (c.status === 'archived' ? '<span class="detail-meta">Karte archiviert</span>' :
+          '<button type="button" class="btn btn-sm" onclick="openCompositionCardComment('+idx+')">Kommentar '+(c.comment ? 'bearbeiten' : 'hinzufügen')+'</button>')+
+      '</div></div><div class="comp-card-controls">' +
       '<button class="btn btn-sm" onclick="moveCompCard(\''+comp.uid+'\','+idx+',-1)" title="Hoch"'+(idx===0?' disabled':'')+'>\u2191</button>' +
       '<button class="btn btn-sm" onclick="moveCompCard(\''+comp.uid+'\','+idx+',1)" title="Runter"'+(idx===comp.cardUids.length-1?' disabled':'')+'>\u2193</button>' +
       '<button class="btn btn-sm btn-danger" onclick="removeCompCard(\''+comp.uid+'\','+idx+')" title="Entfernen">\u2715</button>' +
-    '</div>';
+    '</div></div>';
   }).join('');
-  el.innerHTML =
+  el.innerHTML = returnButton+
     '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">' +
       '<h2 id="comp-detail-title" tabindex="-1" style="font-size:1.05rem;font-weight:600">'+esc(compositionDisplayTitle(comp))+'</h2>' +
       '<button class="btn btn-sm" onclick="openEditCompModal(\''+comp.uid+'\')">\u270f</button>' +
@@ -3412,9 +3702,15 @@ function addCardToComp(cardUid) {
   if (!ensureStateWritable()) return;
   var comp = findComp(UI.selectedCompositionUid);
   if (!comp) { toast('Erst eine Komposition ausw\u00e4hlen'); return; }
-  if (comp.cardUids.indexOf(cardUid) >= 0) { toast('Karte bereits enthalten'); return; }
-  comp.cardUids.push(cardUid); comp.updatedAt = now();
+  if (!insertCompositionCard(comp, cardUid, comp.cardUids.length)) { toast('Karte bereits enthalten'); return; }
   saveDebounced(); renderCompDetail(); renderCompPreview(); renderCompCardPicker(); refreshCompositionCardUsage(); toast('Karte hinzugef\u00fcgt');
+}
+
+function insertCompositionCard(comp, cardUid, index) {
+  if (comp.cardUids.includes(cardUid)) return false;
+  comp.cardUids.splice(index, 0, cardUid);
+  comp.updatedAt = now();
+  return true;
 }
 
 function compositionPickerCards(query) {
