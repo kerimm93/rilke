@@ -51,7 +51,9 @@ Rilke unterstützt einen einfachen poetischen Arbeitsfluss:
 
 Auf schmalen Bildschirmen (bis 900 px) klappt der Zettelkasten beim Auswählen einer Karte ein. **Zettelkasten anzeigen** öffnet die Liste wieder. Auch eine neue Suche klappt sie auf.
 
-Ganz unten führen **Vorige Karte** und **Nächste Karte** in der Reihenfolge von Bild ↑ und Bild ↓ durch den Kartenbaum einschließlich der Unterkarten. Bei aktiver Suche blättern die Tasten am Bildschirm nur durch die Treffer.
+Neben der Karten-ID zeigt ein farbiger Hinweis, wo die Karte verwendet wird. Grün bedeutet **Veröffentlicht** und hat Vorrang. Violett bedeutet **In Entwurf** oder, wenn nur fertige unveröffentlichte Kompositionen die Karte verwenden, **In fertigem Werk**. Ohne Zuordnung bleibt der Hinweis ausgeblendet. Er ist auch bei eingeklapptem Zettelkasten sichtbar.
+
+Direkt unter dem Kartentext und dem optionalen Kartenkommentar führen **Vorige Karte** und **Nächste Karte** in der Reihenfolge von Bild ↑ und Bild ↓ durch den Kartenbaum einschließlich der Unterkarten. Bei aktiver Suche blättern die Tasten am Bildschirm nur durch die Treffer.
 
 Über den Pfad über dem Text kannst du nach einem Querverweis, einem Wechsel zwischen Eltern- und Unterkarten oder einem Sprung aus Komposition und Werkbank zurückkehren. Bei längeren Pfaden liegen frühere Stationen unter **Verlauf**. Eine neue Auswahl aus der Liste startet einen neuen Pfad. Der Verlauf gehört nur zur aktuellen Ansicht und wird nicht synchronisiert.
 
