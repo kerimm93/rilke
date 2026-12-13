@@ -47,6 +47,14 @@ Rilke unterstützt einen einfachen poetischen Arbeitsfluss:
 * Status pro Karte
 * Kommentare, Tags, Links und Attachments als Datenfelder vorbereitet
 
+### Navigation zwischen Karten
+
+Auf schmalen Bildschirmen (bis 900 px) klappt der Zettelkasten beim Auswählen einer Karte ein. **Zettelkasten anzeigen** öffnet die Liste wieder. Auch eine neue Suche klappt sie auf.
+
+Ganz unten führen **Vorige Karte** und **Nächste Karte** in der Reihenfolge von Bild ↑ und Bild ↓ durch den Kartenbaum einschließlich der Unterkarten. Bei aktiver Suche blättern die Tasten am Bildschirm nur durch die Treffer.
+
+Über den Pfad über dem Text kannst du nach einem Querverweis, einem Wechsel zwischen Eltern- und Unterkarten oder einem Sprung aus Komposition und Werkbank zurückkehren. Bei längeren Pfaden liegen frühere Stationen unter **Verlauf**. Eine neue Auswahl aus der Liste startet einen neuen Pfad. Der Verlauf gehört nur zur aktuellen Ansicht und wird nicht synchronisiert.
+
 ### Brainstorm-Modus
 
 * zufällige Auslage aktiver Karten auf einer papierartigen Fläche

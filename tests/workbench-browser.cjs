@@ -20,7 +20,10 @@ async function collectFromCards(browser,width) {
   const button = name => page.getByRole('button',{name,exact:true});
   const press = name => width<700 ? button(name).tap() : button(name).click();
   const action = 'Zu Gruppe hinzufügen';
-  const focused = id => page.waitForFunction(id=>document.activeElement.dataset.cardTreeUid===id,id);
+  const focused = id => page.waitForFunction(id => UI.selectedCardUid === id &&
+    (innerWidth <= 900 && $('card-list-toggle').getAttribute('aria-expanded') === 'false'
+      ? document.activeElement.id === 'card-detail-content'
+      : document.activeElement.dataset.cardTreeUid === id), id);
   await page.locator('[data-card-tree-uid="A"]').click();
   await press(action);
   await page.getByLabel('Gruppenname').fill('Nachtbilder');

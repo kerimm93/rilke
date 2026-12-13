@@ -157,7 +157,34 @@ a{color:var(--accent);text-decoration:none}
 .comp-card-comment{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
 .comp-card-comment .detail-comment{margin-bottom:4px}
 .comp-card-controls{display:flex;gap:4px}
-.comp-return{margin-bottom:10px}
+.link-trail{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;color:var(--ink-dim)}
+.link-trail details{max-width:100%}
+.link-trail summary{cursor:pointer;padding:12px 4px;color:var(--ink-light);font-size:.85rem}
+.link-trail details .btn{display:block;margin:4px 0}
+.link-trail .btn,.card-jump{min-height:44px;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.card-jump{display:block;color:var(--ink-light);background:none;border:0;text-decoration:underline;text-underline-offset:3px}
+button.card-item{width:100%;text-align:left;min-height:44px}
+.brainstorm-card .card-jump{align-self:flex-start;min-height:36px}
+.wb-member .card-jump{flex:1 1 180px;white-space:pre-wrap}
+#card-list-toggle,#card-pager{display:none}
+@media(max-width:900px){
+  #cards-list-panel{padding:10px 16px}
+  #card-list-toggle{display:flex;justify-content:space-between;width:100%;min-height:44px}
+  #cards-tree{overflow-y:auto;max-height:45dvh;padding:6px 3px}
+  #card-list-toggle[aria-expanded=false] + #cards-tree{display:none}
+  #view-cards .panel{overflow-wrap:anywhere}
+  #view-cards .child-indent{margin-left:6px;padding-left:4px}
+  #card-search{font-size:16px}
+  .btn.composition-backlink,.brainstorm-card .card-jump{min-height:44px}
+  .link-trail .btn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #card-pager:not([hidden]){display:flex;gap:8px;align-items:center;margin:20px 0 env(safe-area-inset-bottom);padding-top:16px;border-top:1px solid var(--border)}
+  #card-pager button{flex:1;min-height:46px;justify-content:center;padding:6px}
+  #card-pager button:disabled{opacity:.5;cursor:default}
+  #card-position{font-size:.8rem;color:var(--ink-light)}
+  #card-detail-content:focus{outline:none}
+  #view-composition .panel-left{max-height:42dvh}
+}
+
 .comp-workflow-fields{border:0;min-width:0}
 .comp-workflow-list{display:grid;gap:6px;max-height:42vh;overflow-y:auto;overscroll-behavior:contain;padding:3px}
 .comp-workflow-list .btn,.comp-insert-position{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:44px}
@@ -230,7 +257,7 @@ a{color:var(--accent);text-decoration:none}
 .card-conflict-dialog textarea { display:block; width:100%; box-sizing:border-box; }
 .card-conflict-dialog button { margin:8px 8px 0 0; }
 @media(max-width:600px) { .card-conflict-dialog { padding:12px; } .card-conflict-dialog table { min-width:580px; } }
-#wb-tools[hidden],#wb-side[hidden],#wb-return[hidden]{display:none}
+#wb-tools[hidden],#wb-side[hidden]{display:none}
 #bs-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:16px;padding:20px;align-content:start;min-width:0;min-height:0;overflow-wrap:anywhere}
 #bs-board[data-view=groups]{display:block;background-image:none}
 #bs-board .brainstorm-card{position:relative;width:auto;cursor:auto;transform:rotate(var(--tilt,0deg));padding:12px;gap:6px;min-width:0}
@@ -242,7 +269,7 @@ a{color:var(--accent);text-decoration:none}
 .wb-stack ol{padding-left:26px}
 .wb-member,.wb-stack li{background:var(--surface);padding:12px;border-bottom:1px solid var(--border)}
 .wb-stack :is(input,textarea,select){min-width:0;width:100%;font-size:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px}
-#bs-board-workspace .btn,.wb-stack .btn,#wb-return{min-height:44px;padding:6px 10px;white-space:normal}
+#bs-board-workspace .btn,.wb-stack .btn{min-height:44px;padding:6px 10px;white-space:normal}
 #bs-board .brainstorm-card .btn{flex:auto;padding:4px}
 #wb-dialog [role=alert]{color:var(--accent)}
 #wb-dialog [role=alert]:empty{display:none}
@@ -287,8 +314,9 @@ a{color:var(--accent);text-decoration:none}
 <!-- ═══ KARTEN-MODUS ═══ -->
 <div class="main" id="view-cards">
   <div class="panel panel-left" id="cards-list-panel">
-    <div class="search-box"><input id="card-search" type="text" placeholder="Karten durchsuchen…" oninput="UI.searchQuery=this.value;renderCards()"></div>
+    <div class="search-box"><input id="card-search" type="text" placeholder="Karten durchsuchen…" oninput="searchCards(this.value)"></div>
     <button class="btn btn-accent" style="width:100%;margin-bottom:12px" onclick="openNewCardModal()">+ Neue Karte</button>
+    <button class="btn" type="button" id="card-list-toggle" aria-controls="cards-tree" aria-expanded="true" onclick="toggleCardList()">Zettelkasten einklappen  ▴</button>
     <div id="cards-tree"></div>
   </div>
   <div class="panel panel-center" id="cards-detail">
@@ -297,6 +325,11 @@ a{color:var(--accent);text-decoration:none}
   </div>
   <div class="panel panel-right" id="cards-actions">
     <div id="card-actions-content"></div>
+    <nav id="card-pager" aria-label="Karten durchblättern" hidden>
+      <button id="card-prev" class="btn">← Vorige Karte</button>
+      <span id="card-position" aria-live="polite"></span>
+      <button id="card-next" class="btn">Nächste Karte →</button>
+    </nav>
   </div>
 </div>
 
@@ -342,7 +375,6 @@ a{color:var(--accent);text-decoration:none}
 <!-- ═══ KOMPOSITIONS-MODUS ═══ -->
 <div class="main" id="view-composition" style="display:none">
   <div class="panel panel-left">
-    <button class="btn" id="wb-return" hidden onclick="switchTab('brainstorm');setAimMode(false);showBenchTab('groups')">← Zur Werkbank</button>
     <button class="btn btn-accent" style="width:100%;margin-bottom:12px" onclick="openNewCompModal()">+ Neue Komposition</button>
     <div id="comp-list"></div>
     <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
@@ -506,7 +538,7 @@ var UI = {
   selectedCardUid: '',
   selectedRelationUid: '',
   selectedCompositionUid: '',
-  compositionOrigin: null,
+  linkTrail: [],
   searchQuery: '',
   showArchived: false
 };
@@ -2130,45 +2162,95 @@ function compositionDisplayTitle(comp) {
   return typeof comp.title === 'string' && comp.title.trim() ? comp.title : 'Unbenannte Komposition';
 }
 
-function openCompositionFromCard(compUid) {
-  var comp = (Array.isArray(S.compositions) ? S.compositions : []).find(function(item){
-    return item && item.uid === compUid;
-  });
-  if (!comp) return;
+// Only explicit links add a breadcrumb. List selections start a new path.
+function rememberLinkOrigin() {
+  let origin;
   if (UI.tab === 'cards') {
-    var card = findCard(UI.selectedCardUid);
-    var panel = $('cards-list-panel');
-    UI.compositionOrigin = card && card.status !== 'archived' ?
-      {cardUid:card.uid, treeScroll:panel ? panel.scrollTop : 0} : null;
+    const card = findCard(UI.selectedCardUid);
+    if (!card || card.status === 'archived') return;
+    origin = {tab:'cards',uid:card.uid,query:UI.searchQuery,scroll:$('cards-list-panel')?.scrollTop || 0};
+  } else if (UI.tab === 'composition') {
+    origin = {tab:'composition',uid:UI.selectedCompositionUid};
+  } else {
+    origin = {tab:'brainstorm',uid:benchGroupId,view:benchTab,scroll:$('bs-board').scrollTop};
   }
-  UI.selectedCompositionUid = compUid;
-  switchTab('composition');
-  var title = $('comp-detail-title');
-  if (title) title.focus();
+  const trail = UI.linkTrail || [];
+  const repeated = trail.findIndex(entry => entry.tab === origin.tab && entry.uid === origin.uid);
+  if (repeated >= 0) trail.length = repeated;
+  trail.push(origin);
+  UI.linkTrail = trail;
 }
 
-function returnToCompositionOrigin() {
-  if ($('modal-overlay').classList.contains('open') || _compositionMetadataSaving || _syncInProgress) return;
-  var origin = UI.compositionOrigin;
-  if (!origin) return;
-  var card = findCard(origin.cardUid);
-  if (!card || card.status === 'archived') {
-    UI.compositionOrigin = null;
-    renderCompDetail();
-    toast('Die Ausgangskarte ist nicht mehr verfügbar.');
-    return;
+function breadcrumbHtml() {
+  const links = [];
+  for (const [index,entry] of (UI.linkTrail || []).entries()) {
+    let label;
+    if (entry.tab === 'cards') {
+      const card = findCard(entry.uid);
+      if (!card || card.status === 'archived') continue;
+      label = 'Karte '+card.sid;
+    } else if (entry.tab === 'composition') {
+      const comp = findComp(entry.uid);
+      if (!comp) continue;
+      label = 'Komposition „'+compositionDisplayTitle(comp)+'“';
+    } else {
+      label = 'Werkbank';
+    }
+    links.push({index,label,tab:entry.tab});
   }
-  UI.selectedCardUid = card.uid;
-  if (!cardMatchesSearch(card, UI.searchQuery.toLowerCase())) {
-    UI.searchQuery = $('card-search').value = '';
+  if (!links.length) return '';
+  const prefixes = {brainstorm:'← Zur ',cards:'← Zurück zu ',composition:'← Zurück zur '};
+  const buttons = links.map(({index,label,tab},i) => {
+    const last = i === links.length-1;
+    const prefix = last ? prefixes[tab] : '';
+    return '<button type="button" class="btn'+(last ? ' comp-return' : '')+'" onclick="returnToLink('+index+')">'+prefix+esc(label)+'</button>';
+  });
+  const path = buttons.length <= 3 ? buttons.join(' › ') :
+    '<details><summary>Verlauf ('+(buttons.length-1)+')</summary>'+buttons.slice(0,-1).join('')+'</details>'+buttons.at(-1);
+  return '<nav class="link-trail" aria-label="Navigationspfad">'+path+'</nav>';
+}
+
+function returnToLink(index) {
+  if ($('modal-overlay').classList.contains('open') || _compositionMetadataSaving || _syncInProgress || _aimSaving) return;
+  const entry = UI.linkTrail[index];
+  if (!entry) return;
+  UI.linkTrail.length = index;
+  if (entry.tab === 'brainstorm') {
+    benchTab = entry.view;
+    benchGroupId = entry.uid;
+    switchTab('brainstorm',true);
+    $('bs-board').scrollTop = entry.scroll;
+    $('bs-board').focus({preventScroll:true});
+    $('wb-nav').scrollIntoView({block:'nearest'});
+  } else if (entry.tab === 'composition') {
+    if (!findComp(entry.uid)) return toast('Die Komposition ist nicht mehr verfügbar.');
+    UI.selectedCompositionUid = entry.uid;
+    switchTab('composition',true);
+    focusCompositionTitle();
+  } else {
+    const card = findCard(entry.uid);
+    if (!card || card.status === 'archived') return toast('Die Karte ist nicht mehr verfügbar.');
+    UI.selectedCardUid = card.uid;
+    const query = entry.query || '';
+    UI.searchQuery = $('card-search').value = cardMatchesSearch(card,query.toLowerCase()) ? query : '';
+    switchTab('cards',true);
+    $('cards-list-panel').scrollTop = entry.scroll;
+    if (!showMobileCard()) focusSelectedCardElement(true);
   }
-  switchTab('cards');
-  $('cards-list-panel').scrollTop = origin.treeScroll;
-  if (window.matchMedia('(max-width: 900px)').matches || !focusSelectedCardElement(true)) {
-    var detail = $('card-detail-content');
-    detail.focus({preventScroll:true});
-    detail.scrollIntoView({block:'start'});
-  }
+}
+
+function focusCompositionTitle() {
+  const title = $('comp-detail-title');
+  if (title) title.focus();
+  $('comp-detail').scrollIntoView?.({block:'start'});
+}
+
+function openCompositionFromCard(compUid) {
+  if (!findComp(compUid)) return;
+  rememberLinkOrigin();
+  UI.selectedCompositionUid = compUid;
+  switchTab('composition',true);
+  focusCompositionTitle();
 }
 
 function renderCompositionBacklinks(compositions) {
@@ -2192,8 +2274,8 @@ function renderCompositionBacklinks(compositions) {
 }
 
 // ─── Tab switching ───
-function switchTab(tab) {
-  if (tab !== 'composition') UI.compositionOrigin = null;
+function switchTab(tab,followingLink) {
+  if (!followingLink && tab !== UI.tab) UI.linkTrail = [];
   UI.tab = tab;
   ['cards','brainstorm','composition'].forEach(function(t){
     var el = $('view-'+t);
@@ -2762,13 +2844,15 @@ function renderCardsList() {
     var matches = allActiveCards().filter(function(c){ return cardMatchesSearch(c, q); });
     if (matches.length > 0 && !matches.some(function(c){ return c.uid === UI.selectedCardUid; })) UI.selectedCardUid = matches[0].uid;
     container.innerHTML = matches.length === 0 ? '<div class="empty" style="padding:20px"><div class="icon">⌕</div>Keine Treffer</div>' : '';
-    matches.forEach(function(c){ container.innerHTML += cardItemHtml(c, usageLookup); });
+    if (matches.length) container.innerHTML = matches.map(c => cardItemHtml(c,usageLookup)).join('');
+    renderCardPager(matches);
     return;
   }
   var ordered = cardTreeOrder();
   if (ordered.length > 0 && !ordered.some(function(c){ return c.uid === UI.selectedCardUid; })) UI.selectedCardUid = ordered[0].uid;
   container.innerHTML = roots.length === 0 ? '<div class="empty" style="padding:20px"><div class="icon">✎</div>Noch keine Karten</div>' : '';
-  roots.forEach(function(c){ container.innerHTML += renderCardTree(c, 0, usageLookup); });
+  if (roots.length) container.innerHTML = roots.map(c => renderCardTree(c,0,usageLookup)).join('');
+  renderCardPager(ordered);
 }
 
 function renderCardTree(card, depth, usageLookup) {
@@ -2796,8 +2880,83 @@ function cardItemHtml(c, usageLookup) {
     '</div>';
 }
 
-function selectCard(cardUid) { UI.selectedCardUid = cardUid; renderCards(); }
-function selectTreeCard(cardUid) { UI.selectedCardUid = cardUid; renderCards(); focusSelectedCardElement(); }
+function setCardListExpanded(expanded) {
+  const toggle = $('card-list-toggle');
+  toggle.setAttribute('aria-expanded',String(expanded));
+  toggle.textContent = expanded ? 'Zettelkasten einklappen  ▴' : 'Zettelkasten anzeigen  ▾';
+}
+
+function toggleCardList() {
+  const expand = $('card-list-toggle').getAttribute('aria-expanded') === 'false';
+  setCardListExpanded(expand);
+  if (expand) {
+    const item = cardTreeElement(UI.selectedCardUid);
+    if (item) item.scrollIntoView({block:'nearest'});
+  }
+  $('card-list-toggle').scrollIntoView({block:'start'});
+}
+
+function searchCards(value) {
+  UI.linkTrail = [];
+  UI.searchQuery = value;
+  setCardListExpanded(true);
+  renderCards();
+  $('cards-tree').scrollTop = 0;
+}
+
+function showMobileCard() {
+  if (!window.matchMedia('(max-width: 900px)').matches) return false;
+  setCardListExpanded(false);
+  $('card-detail-content').focus({preventScroll:true});
+  $('card-list-toggle').scrollIntoView({block:'start'});
+  return true;
+}
+
+function renderCardPager(ordered) {
+  const pager = $('card-pager');
+  const index = ordered.findIndex(c => c.uid === UI.selectedCardUid);
+  pager.hidden = index < 0;
+  if (pager.hidden) return;
+  $('card-position').textContent = (index+1)+' / '+ordered.length;
+  for (const [id,target] of [['card-prev',ordered[index-1]],['card-next',ordered[index+1]]]) {
+    const button = $(id);
+    button.disabled = !target;
+    button.onclick = target ? () => focusCard(target.uid) : null;
+  }
+}
+
+function selectTreeCard(cardUid) {
+  UI.linkTrail = [];
+  UI.selectedCardUid = cardUid;
+  renderCards();
+  if (!showMobileCard()) focusSelectedCardElement();
+}
+
+function selectCard(cardUid) {
+  const card = findCard(cardUid);
+  if (!card || card.status === 'archived') return false;
+  rememberLinkOrigin();
+  UI.searchQuery = $('card-search').value = '';
+  UI.selectedCardUid = cardUid;
+  if (UI.tab === 'cards') renderCards();
+  else switchTab('cards',true);
+  if (!showMobileCard()) {
+    $('cards-detail').scrollTop = 0;
+    $('cards-actions').scrollTop = 0;
+  }
+  return true;
+}
+
+function cardLink(card,css,content) {
+  if (!card || card.status === 'archived') return '<span>'+content+'</span>';
+  const id = esc(card.uid).replace(/"/g,'&quot;');
+  return '<button type="button" class="'+css+'" data-target-card="'+id+'" onclick="selectCard(this.dataset.targetCard)">'+content+'</button>';
+}
+
+function familyCardLink(card) {
+  if (!card) return '';
+  return cardLink(card,'card-item','<span class="sid">'+esc(card.sid)+'</span> <span class="text">'+esc(truncate(card.text,40))+'</span>');
+}
 
 function renderCardDetail() {
   var c = findCard(UI.selectedCardUid);
@@ -2805,13 +2964,13 @@ function renderCardDetail() {
   var compositions = compositionsForCard(c.uid);
   $('cards-empty').style.display = 'none';
   var el = $('card-detail-content'); el.style.display = '';
-  el.innerHTML =
+  el.innerHTML = breadcrumbHtml() +
     '<div class="detail-section"><div class="detail-label">ID: <span class="detail-meta">'+esc(c.sid)+' · '+esc(c.uid)+'</span></div></div>' +
     '<div class="detail-section"><div class="detail-label">Text</div><div class="detail-text">'+esc(c.text)+'</div></div>' +
     (c.comment ? '<div class="detail-section"><div class="detail-label">Kommentar</div><div class="detail-comment">'+esc(c.comment)+'</div></div>' : '') +
     (compositions.length ? '<div class="detail-section" id="card-composition-backlinks"></div>' : '') +
     '<div class="detail-section"><div class="detail-label">Status</div><span class="status-dot '+c.status+'"></span> '+c.status+'</div>' +
-    (c.parentUid ? '<div class="detail-section"><div class="detail-label">Elternkarte</div><div class="card-item" onclick="selectCard(\''+c.parentUid+'\')"><span class="sid">'+esc((findCard(c.parentUid)||{}).sid||'')+'</span> <span class="text">'+esc(truncate((findCard(c.parentUid)||{}).text||'',40))+'</span></div></div>' : '') +
+    (c.parentUid ? '<div class="detail-section"><div class="detail-label">Elternkarte</div>'+familyCardLink(findCard(c.parentUid))+'</div>' : '') +
     '<div class="detail-section"><div class="detail-label">Erstellt</div><div class="detail-meta">'+esc(c.createdAt)+'</div></div>';
   renderCompositionBacklinks(compositions);
 }
@@ -2844,9 +3003,7 @@ function renderCardActions() {
 function renderChildrenList(parentUid) {
   var children = childrenOf(parentUid);
   if (children.length === 0) return '<div style="color:var(--ink-dim);font-size:0.82rem;padding:6px 0">Keine Unterkarten</div>';
-  return children.map(function(c){
-    return '<div class="card-item" style="margin-bottom:4px" onclick="selectCard(\''+c.uid+'\')"><span class="sid">'+esc(c.sid)+'</span> <span class="text">'+esc(truncate(c.text,40))+'</span></div>';
-  }).join('');
+  return children.map(familyCardLink).join('');
 }
 
 function renderRelationsList(cardUid) {
@@ -2855,7 +3012,7 @@ function renderRelationsList(cardUid) {
   return rels.map(function(r){
     var to = findCard(r.toCardUid);
     return '<div class="relation-item'+(r.isInteresting?' interesting':'')+'">' +
-      '<div class="relation-pair"><span class="sid">→ '+(to?esc(to.sid):'?')+'</span> '+(to?esc(truncate(to.text,30)):'-')+'</div>' +
+      cardLink(to,'relation-pair card-jump','<span class="sid">→ '+(to?esc(to.sid):'?')+'</span> '+(to?esc(truncate(to.text,30)):'-')) +
       (r.note ? '<div class="relation-note">'+esc(r.note)+'</div>' : '') +
       '<div style="font-size:0.72rem;color:var(--ink-dim);margin-top:4px">'+r.positionType+(r.isInteresting?' · ⭐':'')+'</div>' +
     '</div>';
@@ -2879,10 +3036,9 @@ function renderManualCrossReferences(cardUid) {
 }
 
 function followCrossReference(cardUid) {
-  UI.searchQuery = '';
-  var searchInput = $('card-search');
-  if (searchInput) searchInput.value = '';
-  return focusCard(cardUid);
+  if (!selectCard(cardUid)) return false;
+  if (!window.matchMedia('(max-width: 900px)').matches) focusSelectedCardElement(true);
+  return true;
 }
 
 function openCrossReferencePicker(fromUid) {
@@ -3507,10 +3663,9 @@ function renderBenchPlan(box,g) {
     if (error) return toast(error);
     benchPlan = null;
     UI.selectedCompositionUid = comp.uid;
-    UI.compositionOrigin = null;
-    $('wb-return').hidden = false;
-    switchTab('composition');
-    $('wb-return').focus();
+    rememberLinkOrigin();
+    switchTab('composition',true);
+    focusCompositionTitle();
   },true);
   submit.id = 'wb-choices';
   box.append(submit);
@@ -3554,7 +3709,9 @@ function renderBenchGroups(board) {
   box.append(wbNode('strong','Sammlung · '+g.cardUids.length));
   for (const id of g.cardUids) {
     const item = wbNode('div',null,'wb-row wb-member');
-    item.append(wbNode('p',benchLabel(id)),wbButton('Entfernen',() => {
+    const member = benchCard(id) ? wbButton(benchLabel(id)+' →',() => selectCard(id)) : wbNode('p',benchLabel(id));
+    if (member.tagName === 'BUTTON') member.className = 'card-jump';
+    item.append(member,wbButton('Entfernen',() => {
       if (!confirm('Aus dieser Gruppe entfernen? Zugehörige Abfolgen werden aufgehoben.')) return;
       changeBench((w,current) => {
         current.cardUids = current.cardUids.filter(u => u !== id);
@@ -3630,7 +3787,9 @@ function renderBrainstorm() {
     pin.setAttribute('aria-pressed',String(pinned));
     actions.append(pin);
     if (c) actions.append(wbButton('+ Gruppe',() => editBenchGroup(null,id)));
-    tile.append(wbNode('span',c ? c.sid : '–','sid'),text,actions);
+    const sid = c ? wbButton('Karte '+c.sid+' →',() => selectCard(id)) : wbNode('span','–');
+    sid.className = 'sid card-jump';
+    tile.append(sid,text,actions);
     board.append(tile);
   });
   if (discovering) renderBrainstormConnections();
@@ -3698,7 +3857,7 @@ function renderBrainstormConnections() {
 
   var html = '<div class="focus-card-box">' +
     '<div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-dim);margin-bottom:4px;font-weight:500">Fokus</div>' +
-    '<span class="sid">'+esc((c||{}).sid||'')+'</span>' +
+    cardLink(c,'sid card-jump',c ? 'Karte '+esc(c.sid)+' →' : '?') +
     '<div class="text">'+esc((c||{}).text||'')+'</div>' +
   '</div>';
 
@@ -3712,7 +3871,7 @@ function renderBrainstormConnections() {
       return '<div class="connection-item'+(r.isInteresting?' interesting':'')+'">' +
         '<div class="connection-header">' +
           '<span class="connection-direction">'+dirLabel+'</span>' +
-          '<span style="font-family:var(--mono);font-size:0.7rem;color:var(--ink-dim)">'+(to?esc(to.sid):'?')+'</span>' +
+          cardLink(to,'sid card-jump',to ? 'Karte '+esc(to.sid)+' →' : '?') +
         '</div>' +
         '<div class="connection-text">'+(to?esc(to.text):'-')+'</div>' +
         (r.note ? '<div class="connection-note">'+esc(r.note)+'</div>' : '') +
@@ -3800,7 +3959,11 @@ function renderCompList() {
   }).join('');
 }
 
-function selectComp(compUid) { UI.selectedCompositionUid = compUid; renderComposition(); }
+function selectComp(compUid) {
+  UI.selectedCompositionUid = compUid;
+  renderComposition();
+  if (window.matchMedia('(max-width: 900px)').matches) focusCompositionTitle();
+}
 
 function openNewCompModal() {
   openModal(
@@ -4039,16 +4202,15 @@ function openCompositionCardComment(index) {
 function renderCompDetail() {
   var el = $('comp-detail');
   var comp = findComp(UI.selectedCompositionUid);
-  var origin = UI.compositionOrigin && findCard(UI.compositionOrigin.cardUid);
-  if (!origin || origin.status === 'archived') UI.compositionOrigin = null;
-  var returnButton = UI.compositionOrigin ?
-    '<button type="button" class="btn comp-return" onclick="returnToCompositionOrigin()">← Zurück zu Karte '+esc(origin.sid)+'</button>' : '';
+  var returnButton = breadcrumbHtml();
   if (!comp) { el.innerHTML = returnButton+'<div class="empty"><div class="icon">\ud83d\udcdc</div>W\u00e4hle oder erstelle eine Komposition</div>'; return; }
   var cardsHtml = comp.cardUids.map(function(cuid, idx){
     var c = findCard(cuid); if (!c) return '';
     return '<div class="comp-card" data-idx="'+idx+'">' +
       '<span class="handle" title="Ziehen zum Sortieren">\u2807</span>' +
-      '<div class="comp-card-body"><div class="sid">'+esc(c.sid)+'</div>' +
+      '<div class="comp-card-body">' +
+      (c.status === 'archived' ? '<div class="sid">'+esc(c.sid)+'</div>' :
+        cardLink(c,'sid card-jump','Karte '+esc(c.sid)+' →')) +
       '<div class="text">'+esc(c.text)+'</div>' +
       '<div class="comp-card-comment">'+(c.comment ? '<div class="detail-label">Kommentar</div>' : '')+'<div class="detail-comment">'+
         (c.comment ? esc(c.comment) : 'Noch kein Kommentar')+'</div>' +
@@ -4669,6 +4831,7 @@ function cardTreeElement(cardUid) {
 }
 
 function focusSelectedCardElement(ensureVisible) {
+  if ($('card-list-toggle')?.getAttribute('aria-expanded') === 'false' && showMobileCard()) return true;
   var item = cardTreeElement(UI.selectedCardUid);
   if (!item) return false;
   try { item.focus({preventScroll:true}); } catch (e) { item.focus(); }
@@ -4681,11 +4844,8 @@ function focusCard(cardUid) {
   if (!card || card.status === 'archived') return false;
   UI.selectedCardUid = cardUid;
   renderCards();
-  var item = cardTreeElement(cardUid);
-  if (!item) return false;
-  try { item.focus({preventScroll:true}); } catch (e) { item.focus(); }
-  item.scrollIntoView({block:'nearest'});
-  return true;
+  if (showMobileCard()) return true;
+  return focusSelectedCardElement(true);
 }
 
 function isKeyboardFormControl(target) {
@@ -4694,6 +4854,7 @@ function isKeyboardFormControl(target) {
 }
 
 function keyboardCardTreeItem(target) {
+  if (target && target === $('card-detail-content')) return cardTreeElement(UI.selectedCardUid);
   if (!target || target.nodeType !== 1 || typeof target.closest !== 'function') return null;
   return target.closest('#cards-tree [data-card-tree-uid]');
 }

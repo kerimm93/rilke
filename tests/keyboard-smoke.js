@@ -13,6 +13,7 @@ function section(start, end) {
 const source = [
   section('var _modalAutofocusTimer', 'function openSettingsModal()'),
   section('function compositionNote(', 'function compositionDisplayTitle('),
+  section('function rememberLinkOrigin()', 'function breadcrumbHtml()'),
   section('function renderCards()', 'function renderCardDetail()'),
   section('function renderManualCrossReferences(', '/* ═══ CARD MODALS'),
   section('function openNewCardModal(', 'function generateJitter()'),
@@ -94,8 +95,9 @@ Object.defineProperty(container, 'innerHTML', {
   }
 });
 
+const navigation = {'card-pager':{}, 'card-prev':{}, 'card-next':{}, 'card-position':{}, 'cards-detail':{}, 'cards-actions':{}};
 const context = {
-  window:{addEventListener(){}},
+  window:{addEventListener(){},matchMedia:()=>({matches:false})},
   console,
   S:{cards, pairRelations:[{uid:'rel1', fromCardUid:'1', toCardUid:'2', note:''}], compositions:[]},
   UI:{tab:'cards', selectedCardUid:'', searchQuery:''},
@@ -106,7 +108,7 @@ const context = {
   },
   setTimeout:(fn, delay)=>{ const timer = {id:nextTimerId++, fn, delay:delay || 0, cancelled:false}; timers.push(timer); return timer.id; },
   clearTimeout:id=>{ const timer = timers.find(item=>item.id === id); if (timer) timer.cancelled = true; },
-  $:id=>id === 'cards-tree' ? container : id === 'card-search' ? cardSearchInput : id === 'modal-overlay' ? overlay : id === 'modal-body' ? modalBody : id === 'm-text' ? (textArea.isConnected ? textArea : null) : id === 'm-comment' ? commentArea : id === 'm-status' ? statusSelect : id === 'm-title' ? (titleInput.isConnected ? titleInput : null) : null,
+  $:id=>navigation[id] || (id === 'cards-tree' ? container : id === 'card-search' ? cardSearchInput : id === 'modal-overlay' ? overlay : id === 'modal-body' ? modalBody : id === 'm-text' ? (textArea.isConnected ? textArea : null) : id === 'm-comment' ? commentArea : id === 'm-status' ? statusSelect : id === 'm-title' ? (titleInput.isConnected ? titleInput : null) : null),
   rootCards:()=>cards.filter(c=>!c.parentUid&&c.status!=='archived').sort((a,b)=>a.order-b.order),
   childrenOf:uid=>cards.filter(c=>c.parentUid===uid&&c.status!=='archived').sort((a,b)=>a.order-b.order),
   allActiveCards:()=>cards.filter(c=>c.status!=='archived'),
@@ -373,7 +375,7 @@ assert.equal(key('PageUp'), true);
 assert.equal(context.UI.selectedCardUid, '1a');
 
 // The actual search-input render path keeps list, detail, and actions on the same visible hit.
-assert.match(html, /oninput="UI\.searchQuery=this\.value;renderCards\(\)"/);
+assert.match(html, /oninput="searchCards\(this\.value\)"/);
 context.UI.selectedCardUid = '2';
 context.UI.searchQuery = 'alpha';
 context.renderCards();
