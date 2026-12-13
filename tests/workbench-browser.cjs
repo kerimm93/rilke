@@ -5,6 +5,68 @@ async function load(page) {
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>_persistenceReady);
 }
+async function collectFromCards(browser,width) {
+  const page = await browser.newPage({viewport:{width,height:820},hasTouch:width<700});
+  page.setDefaultTimeout(6000);
+  await load(page);
+  await page.evaluate(async()=>{
+    S.cards = ['Fenster','Licht','Schatten'].map((text,i)=>({
+      uid:String.fromCharCode(65+i),sid:String(i+1),text,order:i,parentUid:null,
+      childUids:[],comment:'',status:'active',createdAt:now(),updatedAt:now()
+    }));
+    await save();
+    renderCards();
+  });
+  const button = name => page.getByRole('button',{name,exact:true});
+  const press = name => width<700 ? button(name).tap() : button(name).click();
+  const action = 'Zu Gruppe hinzufügen';
+  const focused = id => page.waitForFunction(id => UI.selectedCardUid === id &&
+    (innerWidth <= 900 && $('card-list-toggle').getAttribute('aria-expanded') === 'false'
+      ? document.activeElement.id === 'card-detail-content'
+      : document.activeElement.dataset.cardTreeUid === id), id);
+  await page.locator('[data-card-tree-uid="A"]').click();
+  await press(action);
+  await page.getByLabel('Gruppenname').fill('Nachtbilder');
+  await page.getByLabel('Gruppennotiz').fill('Dämmerung');
+  await press('Gruppe anlegen');
+  await focused('A');
+  await page.keyboard.press('ArrowDown');
+  await focused('B');
+  await press(action);
+  await press('+ Nachtbilder');
+  await focused('B');
+  await press(action);
+  assert(await button('✓ Nachtbilder').isDisabled());
+  await page.getByLabel('Gruppenname').fill('Morgen');
+  await press('Gruppe anlegen');
+  await focused('B');
+  await page.locator('#card-search').fill('Schatten');
+  await press(action);
+  await press('+ Morgen');
+  await focused('C');
+  assert.equal(await page.locator('#card-search').inputValue(),'Schatten');
+  assert.deepEqual(await page.evaluate(()=>[UI.tab,brainstormOrder,bench().pins,S.pairRelations,S.compositions]),
+    ['cards',[],[],[],[]]);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>_persistenceReady);
+  assert.deepEqual(await page.evaluate(()=>bench().groups.map(g=>[g.name,g.note,g.cardUids])),
+    [['Nachtbilder','Dämmerung',['A','B']],['Morgen','',['B','C']]]);
+  await press('Brainstorm');
+  await press('Gruppen · 2');
+  assert(await page.getByText('Dämmerung',{exact:true}).isVisible());
+  await press('Zu Komposition');
+  await press('2 · Licht');
+  await press('Karten');
+  await page.locator('[data-card-tree-uid="C"]').click();
+  await press(action);
+  await press('+ Nachtbilder');
+  await focused('C');
+  await press('Brainstorm');
+  assert.equal(await page.locator('#bs-board ol').innerText(),'2 · Licht');
+  assert(await button('3 · Schatten').isVisible());
+  await page.close();
+  console.log('PASS collect from cards',width);
+}
 async function workflow(browser,width) {
   const context = await browser.newContext({viewport:{width,height:820},hasTouch:width<1000});
   const page = await context.newPage();
@@ -128,6 +190,9 @@ async function workflow(browser,width) {
 }
 (async()=>{
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
-  try { for (const width of [375,820,1366]) await workflow(browser,width); }
+  try {
+    for (const width of [375,1366]) await collectFromCards(browser,width);
+    for (const width of [375,820,1366]) await workflow(browser,width);
+  }
   finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -47,6 +47,14 @@ Rilke unterstützt einen einfachen poetischen Arbeitsfluss:
 * Status pro Karte
 * Kommentare, Tags, Links und Attachments als Datenfelder vorbereitet
 
+### Navigation zwischen Karten
+
+Auf schmalen Bildschirmen (bis 900 px) klappt der Zettelkasten beim Auswählen einer Karte ein. **Zettelkasten anzeigen** öffnet die Liste wieder. Auch eine neue Suche klappt sie auf.
+
+Ganz unten führen **Vorige Karte** und **Nächste Karte** in der Reihenfolge von Bild ↑ und Bild ↓ durch den Kartenbaum einschließlich der Unterkarten. Bei aktiver Suche blättern die Tasten am Bildschirm nur durch die Treffer.
+
+Über den Pfad über dem Text kannst du nach einem Querverweis, einem Wechsel zwischen Eltern- und Unterkarten oder einem Sprung aus Komposition und Werkbank zurückkehren. Bei längeren Pfaden liegen frühere Stationen unter **Verlauf**. Eine neue Auswahl aus der Liste startet einen neuen Pfad. Der Verlauf gehört nur zur aktuellen Ansicht und wird nicht synchronisiert.
+
 ### Brainstorm-Modus
 
 * zufällige Auslage aktiver Karten auf einer papierartigen Fläche
@@ -61,6 +69,8 @@ Rilke unterstützt einen einfachen poetischen Arbeitsfluss:
 ### Werkbank im Kartenboard
 
 Unter **Brainstorm → Kartenboard** teilen sich Raster und mobile Liste dieselben Daten. Mit **Pin** bleibt eine Karte beim Mischen erhalten. Über **+ Gruppe** kann dieselbe Karte in mehreren Sammlungen stehen. Dazu braucht sie keinen Pin. Die Auslage und die Fokuskarte bleiben flüchtig. Auf dem Smartphone entfällt das Speichern räumlicher Nachbarschaften.
+
+Auch direkt unter **Karten → Aktionen → Zu Gruppe hinzufügen** kannst du eine bestehende Gruppe wählen oder eine neue mit Notiz anlegen. Ein Häkchen zeigt bestehende Zuordnungen. Danach kannst du an derselben Stelle in der Kartenliste weiterlesen.
 
 Unter **Gruppen** lassen sich Name und mehrzeilige Notiz bearbeiten. **+ Abfolge** setzt „vor“ oder „direkt vor“. Tippe eine Regel an, um sie zu ändern oder aufzuheben. Die Regeln gelten nur in dieser Gruppe. Fehlen Karten oder wurden sie archiviert, bleiben die Verweise sichtbar und können entfernt werden.
 
