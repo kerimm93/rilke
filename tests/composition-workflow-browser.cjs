@@ -89,6 +89,8 @@ async function exerciseWorkflow(page, mobile) {
   const ui = controls(page);
   await activate(ui.row,mobile);
   assert.doesNotMatch(await ui.row.getAttribute('class'),/composition-unpublished/);
+  const usage = page.locator('#card-usage');
+  assert(await usage.isHidden());
   await selectDestination(page,'Nachtstück',1,3,mobile);
   assert.deepEqual(await ui.modal.locator('.comp-insert-card .text').allTextContents(),[
     'Die Nacht stand offen.','Ein Vogel im Treppenhaus.',
@@ -99,9 +101,12 @@ async function exerciseWorkflow(page, mobile) {
   assert.deepEqual(await page.evaluate(() => ({card:findCard('a'), pairs:S.pairRelations, tab:UI.tab, selected:UI.selectedCardUid})),
     {card:sourceCard,pairs:[],tab:'cards',selected:'a'});
   assert.match(await ui.row.getAttribute('class'),/composition-unpublished/);
+  assert(await usage.isVisible());
+  assert.equal(await usage.textContent(),'In fertigem Werk');
   await selectDestination(page,'Fenster',0,1,mobile);
   await clickAndClose(ui,mobile);
   assert.deepEqual((await persisted(page,'shared')).cardUids,['a']);
+  assert.equal(await usage.textContent(),'In Entwurf');
 
   await ui.add.click();
   await ui.search.fill('Nachtstück');
@@ -217,6 +222,7 @@ async function exerciseFailures(page) {
     assert.deepEqual((await persisted(page,uid)).cardUids,order);
   }
   assert.match(await ui.row.getAttribute('class'),/composition-published/);
+  assert.equal(await page.locator('#card-usage').textContent(),'Veröffentlicht');
   assert.equal((await persisted(page,'end')).status,'published');
 
   await selectDestination(page,'Geänderte Reihenfolge',1,3);

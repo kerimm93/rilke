@@ -14,7 +14,7 @@ const source = [
   section('var _modalAutofocusTimer', 'function openSettingsModal()'),
   section('function compositionNote(', 'function compositionDisplayTitle('),
   section('function rememberLinkOrigin()', 'function breadcrumbHtml()'),
-  section('function renderCards()', 'function renderCardDetail()'),
+  section('function renderCards()', 'function renderCardDetail('),
   section('function renderManualCrossReferences(', '/* ═══ CARD MODALS'),
   section('function openNewCardModal(', 'function generateJitter()'),
   section('function openNewCardFromRelation(', 'function doCreateCardFromRel('),
