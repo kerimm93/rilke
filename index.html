@@ -397,7 +397,8 @@ var SYNC_PASSPHRASE_REMEMBER_KEY = 'rilke_sync_passphrase_remember';
 var GIST_FILE = 'rilke-encrypted-v1.json';
 var SYNC_ENVELOPE_FORMAT = 'rilke-encrypted-v1';
 var SYNC_PAYLOAD_FORMAT = 'rilke-sync-v1';
-var SYNC_VERSION = 1;
+var SYNC_VERSION = 1; // Legacy payload. Workbench writes use v2 to block older clients.
+
 var PBKDF2_ITERATIONS = 250000;
 
 // ─── State ───
@@ -2731,7 +2732,9 @@ async function persistRevisionReconciliationResult(localBase, result){ var candi
 async function processPendingSyncRevisions(localSnapshot, gistId, token, passphrase){ var pending=readPendingSyncRevisions(); _syncUiPendingToProcess=pending.length; updateSyncUiDom(); if(!pending.length) return {state:localSnapshot,changed:false,processedCount:0}; var originalPending=pending.slice(); var candidate=cloneState(localSnapshot); var changed=false, maintenanceResults=[]; for(var i=0;i<pending.length;i++){ var revision=pending[i]; var r; try{ r=await readRemoteSyncRevision(gistId,revision,token,passphrase); }catch(readErr){ rememberPendingSyncRevisions(originalPending); throw makeRevisionConflict('Pending-Gist-Revision konnte nicht gelesen werden. Lokale Daten bleiben erhalten.', originalPending); } if(!r.initialized){ rememberPendingSyncRevisions(originalPending); throw makeRevisionConflict('Pending-Gist-Revision enthält keine verwendbare Rilke-Datei. Lokale Daten bleiben erhalten.', originalPending); } var candidateFp=fingerprintComparableState(buildRilkeSyncComparableState(candidate)); if(r.fingerprint===candidateFp) continue; try{ if(remoteIncludesFingerprint(r,candidateFp)){ var successor=materializeLocalStateFromSyncState(candidate,r.state,{configMode:'remote'}); maintenanceResults.push(runSyncCandidateMaintenance(successor)); if(fingerprintComparableState(buildRilkeSyncComparableState(successor))!==candidateFp){ candidate=successor; changed=true; } } else { var mergedSync=await mergeSyncStatesWithDecisions(candidate,r,maintenanceResults,gistId,token,passphrase,null,true); candidate=materializeLocalStateFromSyncState(candidate,mergedSync,{configMode:'local'}); maintenanceResults.push(runSyncCandidateMaintenance(candidate)); changed=true; } }catch(e){ rememberPendingSyncRevisions(originalPending); throw makeRevisionConflict('Pending-Gist-Revision enthält weiterhin einen nicht automatisch lösbaren Konflikt. Lokale Daten bleiben erhalten.', originalPending); } }
   if(changed){ try{ await persistCandidateState(candidate,'lokales Persistieren'); noteSurvivingSyncMaintenance(maintenanceResults,candidate); }catch(e){ rememberPendingSyncRevisions(originalPending); throw makeRevisionConflict('Pending-Gist-Revisionen konnten nicht dauerhaft lokal gespeichert werden. Lokale Daten bleiben erhalten.', originalPending); } }
   clearPendingSyncRevisions(); _syncUiPendingToProcess=0; _syncUiState.pendingRevisionCount=originalPending.length; updateSyncUiDom(); return {state:changed?cloneState(S):localSnapshot,changed:changed,processedCount:originalPending.length}; }
-async function writeWithVerify(finalState, originalRemote, gistId, token, passphrase, lineageOptions){ if(originalRemote.initialized && stableStringify(buildRilkeSyncComparableState(finalState))===stableStringify(buildRilkeSyncComparableState(originalRemote.state))) return makeWriteResult('noop',{baselineState:finalState,baselineFingerprint:fingerprintComparableState(buildRilkeSyncComparableState(finalState)),baselineRevision:originalRemote.revision}); var expectedFp=fingerprintComparableState(buildRilkeSyncComparableState(finalState)); var payload=buildRilkeSyncPayload(finalState, now(), lineageOptions || {}); validateLocalSyncPayload(payload); var env=await encryptSyncPayload(payload,passphrase); var text=JSON.stringify(env,null,2); setSyncUiPhase('Baseline prüfen'); var rechecked=await preflightRecheck(originalRemote,gistId,token,passphrase); var observedRevision=rechecked.revision; if(rechecked.initialized && stableStringify(buildRilkeSyncComparableState(finalState))===stableStringify(buildRilkeSyncComparableState(rechecked.state))) return makeWriteResult('noop',{baselineState:finalState,baselineFingerprint:expectedFp,baselineRevision:observedRevision}); setSyncUiPhase('Remote schreiben'); var patchInfo=await patchRemote(gistId,token,text); setSyncUiPhase('Write verifizieren'); var ownRemote=await identifyOwnWrittenRevision(gistId,token,passphrase,text,finalState,expectedFp,observedRevision,patchInfo.revision); var ownRevision=ownRemote.revision;
+async function writeWithVerify(finalState, originalRemote, gistId, token, passphrase, lineageOptions){ if(originalRemote.initialized && stableStringify(buildRilkeSyncComparableState(finalState))===stableStringify(buildRilkeSyncComparableState(originalRemote.state))) return makeWriteResult('noop',{baselineState:finalState,baselineFingerprint:fingerprintComparableState(buildRilkeSyncComparableState(finalState)),baselineRevision:originalRemote.revision}); var expectedFp=fingerprintComparableState(buildRilkeSyncComparableState(finalState)); var payload=buildRilkeSyncPayload(finalState, now(), lineageOptions || {}); validateLocalSyncPayload(payload); var env=await encryptSyncPayload(payload,passphrase); var text=JSON.stringify(env,null,2); setSyncUiPhase('Baseline prüfen'); var rechecked=await preflightRecheck(originalRemote,gistId,token,passphrase); var observedRevision=rechecked.revision; if(rechecked.initialized && stableStringify(buildRilkeSyncComparableState(finalState))===stableStringify(buildRilkeSyncComparableState(rechecked.state))) return makeWriteResult('noop',{baselineState:finalState,baselineFingerprint:expectedFp,baselineRevision:observedRevision}); if (stableStringify(await idbGetState()) !== stableStringify(_committedStateSnapshot))
+    throw makeRevisionConflict('Lokale Änderung in anderem Tab. Bitte neu laden.', []);
+  setSyncUiPhase('Remote schreiben'); var patchInfo=await patchRemote(gistId,token,text); setSyncUiPhase('Write verifizieren'); var ownRemote=await identifyOwnWrittenRevision(gistId,token,passphrase,text,finalState,expectedFp,observedRevision,patchInfo.revision); var ownRevision=ownRemote.revision;
   // Der Gist-Endpunkt besitzt keinen atomaren Write-Guard. Erfolg bedeutet nur, dass bis zur abschließenden Revisionsprüfung keine unbekannten Gist-Revisionen ignoriert wurden; spätere Writes erkennt der nächste manuelle Sync.
   var revisionMerge=await reconcileInterveningRevisions(finalState,rechecked,ownRemote,gistId,token,passphrase); if(revisionMerge) return makeWriteResult('revision',{remote:ownRemote,mergedSync:revisionMerge.mergedSync,baselineFingerprint:revisionMerge.baselineFingerprint,baselineRevision:revisionMerge.baselineRevision,pendingRevisions:revisionMerge.processedRevisions,unresolvedRevisions:revisionMerge.unresolvedRevisions,maintenanceResults:revisionMerge.maintenanceResults}); await syncStabilizationDelay(); var stable=await readRemoteSync(gistId,token,passphrase); if(stable.initialized && stable.revision===ownRevision && stable.fingerprint===expectedFp) return makeWriteResult('written',{baselineState:finalState,baselineFingerprint:expectedFp,baselineRevision:ownRevision}); if(stable.initialized && stable.fingerprint===expectedFp) return makeWriteResult('written',{baselineState:finalState,baselineFingerprint:expectedFp,baselineRevision:stable.revision}); if(stable.initialized && remoteIncludesFingerprint(stable, expectedFp)) return makeWriteResult('successor',{remote:stable,baselineState:stable.state,baselineFingerprint:stable.fingerprint,baselineRevision:stable.revision}); if(stable.initialized){ var siblingMaintenance=[]; var mergedSync=await mergeSyncStatesWithDecisions(finalState,stable,siblingMaintenance,gistId,token,passphrase,null); return makeWriteResult('sibling',{remote:stable,mergedSync:mergedSync,baselineFingerprint:stable.fingerprint,baselineRevision:stable.revision,maintenanceResults:siblingMaintenance}); } syncFail('Readback-Verify','Post-Write-Stabilisierung fand keinen initialisierten Remote-State.'); }
 async function gistSyncManual(){ if(_aimSaving){ toast('AIM wird gespeichert – bitte kurz warten.'); return; } if(_compositionMetadataSaving){ toast('Komposition wird gespeichert – bitte kurz warten.'); return; } if(_syncInProgress){ toast('Sync läuft bereits'); return; } _cardConflictRunDraftIds=[]; _syncInProgress=true; beginSyncUiRun(); updateSyncUiDom(); try{ if(!isStateWritable()) syncFail('Konfiguration','Lokaler Speicher ist Readonly/Notfallmodus; Sync blockiert.'); var token=readLocalValue(GIST_TOKEN_KEY).trim(), gistId=readLocalValue(GIST_ID_KEY).trim(), passphrase=getSyncPassphrase(); if(!token) syncFail('Konfiguration','GitHub-Token fehlt.'); if(!gistId) syncFail('Konfiguration','Gist-ID fehlt.'); if(!passphrase) syncFail('Konfiguration','Passphrase fehlt.'); if(!window.crypto||!crypto.subtle) syncFail('Konfiguration','WebCrypto ist nicht verfügbar.'); validateLocalTombstones(); if(_saveTimer){ clearTimeout(_saveTimer); _saveTimer=null; await save(); } await _writeQueue; var maintenanceCandidate=cloneState(S); var initialMaintenance=runSyncCandidateMaintenance(maintenanceCandidate); if(stableStringify(stateComparableSnapshot(maintenanceCandidate))!==stableStringify(stateComparableSnapshot(S))){ await persistCandidateState(maintenanceCandidate,'lokales Persistieren'); noteSyncMaintenance(initialMaintenance); } var baseline=readConfirmedSyncBaseline(); var last=baseline.fingerprint; var lastRevision=baseline.revision; var confirmedBaseline={fingerprint:last,revision:lastRevision}; setSyncUiPhase('Remote lesen'); var remote=await readRemoteSync(gistId,token,passphrase); await _writeQueue; var localSnapshot=cloneState(S);
@@ -3316,7 +3319,10 @@ function shuffleBrainstorm() {
   }
   // Prefer unseen cards whenever the collection exceeds the current layout.
   const previous = new Set(brainstormOrder.length ? benchLayout().order : []);
-  brainstormOrder = arr.filter(id => !previous.has(id)).concat(arr.filter(id => previous.has(id)));
+  const pins = new Set(bench().pins);
+  const loose = arr.filter(id => !pins.has(id));
+  brainstormOrder = arr.filter(id => pins.has(id)).concat(
+    loose.filter(id => !previous.has(id)), loose.filter(id => previous.has(id)));
   brainstormActiveUid = '';
   brainstormJitters = {};
   arr.forEach(function(u) { brainstormJitters[u] = generateJitter(); });
@@ -3365,6 +3371,7 @@ function benchDialog(title) {
 async function changeBench(edit,success) {
   const next = cloneState(bench());
   const dialog = $('wb-dialog');
+  const focusKey = document.activeElement.closest('[data-bench-id]')?.dataset.benchId;
   try {
     edit(next,benchGroup(next));
     validateBench(next);
@@ -3378,6 +3385,10 @@ async function changeBench(edit,success) {
   if (dialog && dialog.isConnected) closeModal();
   if (success) success();
   renderBrainstorm();
+  if (focusKey) {
+    const tile = [...$('bs-board').children].find(el => el.dataset.benchId === focusKey);
+    if (tile) tile.querySelector('.wb-row button').focus({preventScroll:true});
+  }
 }
 
 function editBenchGroup(group,cardId) {
@@ -3441,6 +3452,7 @@ function showBenchTab(tab) {
   brainstormActiveUid = '';
   renderBrainstorm();
   $('bs-board').scrollTop = 0;
+  if (matchMedia('(max-width:700px)').matches) $('bs-board-workspace').scrollIntoView();
   $('bs-board').focus({preventScroll:true});
 }
 
@@ -3547,7 +3559,11 @@ function benchLayout() {
   const known = new Set(brainstormOrder);
   for (const id of active) if (!known.has(id)) brainstormOrder.push(id);
   const cols = S.config.matrixCols || 5, rows = S.config.matrixRows || 4;
-  const order = pins.concat(brainstormOrder.filter(id => !seen.has(id)).slice(0,Math.max(1,cols*rows-pins.length)));
+  // Keep the current tiles in place when pinned. Only shuffling or
+  // changing capacity should move a visible fragment.
+  const capacity = Math.max(cols*rows,pins.length+1);
+  let free = capacity-pins.length;
+  const order = brainstormOrder.filter(id => seen.has(id) || free-- > 0);
   return {order,cols,rows:Math.max(rows,Math.ceil(order.length/cols))};
 }
 
@@ -3577,6 +3593,7 @@ function renderBrainstorm() {
   ids.forEach((id,i) => {
     const c = benchCard(id), pinned = w.pins.includes(id);
     const tile = wbNode('article',null,'brainstorm-card');
+    tile.dataset.benchId = id;
     const jitter = brainstormJitters[id];
     if (jitter) tile.style.setProperty('--tilt',jitter.rot+'deg');
     tile.classList.toggle('active',id === brainstormActiveUid);
@@ -3624,7 +3641,7 @@ function saveBenchNeighbors() {
   var idx = order.indexOf(cardUid);
   if (idx < 0) return;
 
-  if (isStateWritable()) {
+  if (ensureStateWritable()) {
     var neighborIndices = getTorusNeighbors(idx, cols, rows);
     var labels = ['oben', 'rechts', 'unten', 'links'];
     neighborIndices.forEach(function(ni, i) {
@@ -4401,11 +4418,15 @@ async function restoreBenchBackup(file) {
     if (manifest.app !== 'rilke' || String(manifest.backupVersion) !== '1') throw Error('Unbekanntes Backupformat.');
     const raw = JSON.parse(await zip.file('state/S.json').async('string'));
     validateSyncPayload({format:SYNC_PAYLOAD_FORMAT,syncVersion:raw.workbench ? 2 : 1,state:raw});
+    if (raw.cards.some(c => typeof c.text !== 'string') ||
+        raw.compositions.some(c => c.cardUids.some(id => typeof id !== 'string' || !/^[a-zA-Z0-9_.:-]+$/.test(id))) ||
+        raw.pairRelations.some(r => ![r.fromCardUid,r.toCardUid].every(id => typeof id === 'string' && /^[a-zA-Z0-9_.:-]+$/.test(id))))
+      throw Error('Ungültige Karten oder Verweise.');
     if (raw.matrixSessions && !Array.isArray(raw.matrixSessions)) throw Error('Ungültige Sitzungen.');
     const restored = buildBackupSnapshotFromState(raw);
     for (const key of ['cards','pairRelations','compositions']) {
       if (manifest.counts[key] !== restored[key].length ||
-          restored[key].some(item => !/^[a-zA-Z0-9_.:-]+$/.test(item.uid))) throw Error('Ungültiger Bestand: '+key);
+          restored[key].some(item => typeof item.uid !== 'string' || !/^[a-zA-Z0-9_.:-]+$/.test(item.uid))) throw Error('Ungültiger Bestand: '+key);
     }
     normalizeStateObject(restored,{silent:true});
     validateConflictHierarchy(restored);
