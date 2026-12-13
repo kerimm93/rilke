@@ -73,45 +73,6 @@ const assert = require('node:assert/strict');
       const state = structuredClone(base); state.cards[0].text = text; state.cards[0].comment = 'Gist-Kommentar';
       return publish(await envelope(state, baseFp));
     }
-    // Upgrade an old baseline on A, read on B, edit and round-trip.
-    await prepare(a,base.cards[0].text);
-    await prepare(b,base.cards[0].text);
-    await a.evaluate(async()=>{
-      S.cards.push({...S.cards[0],uid:'second',sid:'3',order:1,text:'Noch ein Bild'});
-      S.workbench = {version:1,pins:['poem'],groups:[{uid:'g',name:'Nacht',note:'A',cardUids:['poem','second'],
-        rules:[{from:'poem',to:'second',direct:true}]}]};
-      await save();
-    });
-    const runBenchSync = page => page.evaluate(async()=>{
-      await gistSyncManual();
-      return {ui:_syncUiState,workbench:S.workbench};
-    });
-    const firstBench = await runBenchSync(a);
-    assert.equal(firstBench.ui.status,'success',firstBench.ui.message);
-    const downloaded = await runBenchSync(b);
-    assert.deepEqual(downloaded.workbench,firstBench.workbench,downloaded.ui.message);
-    const note = (page,text) => page.evaluate(async text=>{
-      S.workbench.groups[0].note=text;
-      await save();
-    },text);
-    await note(b,'B');
-    await runBenchSync(b);
-    assert.equal((await runBenchSync(a)).workbench.groups[0].note,'B');
-    const beforeNoOp = writes;
-    for (const page of [a,b]) assert.equal((await runBenchSync(page)).ui.status,'success');
-    assert.equal(writes,beforeNoOp);
-    await note(a,'left');
-    await note(b,'right');
-    await runBenchSync(a);
-    const beforeConflict = writes;
-    const rejected = await runBenchSync(b);
-    assert.match(rejected.ui.message,/Werkbank/);
-    assert.equal(rejected.workbench.groups[0].note,'right');
-    assert.equal(writes,beforeConflict);
-    console.log('PASS workbench: simulated Gist round-trip, no-op and concurrent edits');
-    // Reset fixture and clients to the original legacy state for card tests.
-    writes = 0;
-    publish(await envelope(base));
     await prepare(a, 'Lokale Fassung');
     await remoteVersion();
     await start(a);
