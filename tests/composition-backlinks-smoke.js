@@ -127,7 +127,9 @@ assert.deepEqual(Array.from(context.compositionsForCard('card'), comp => comp.ui
 assert.deepEqual(buttons().map(button => button.textContent), ['↗ Gedichtentwurf B · Entwurf','↗ Gedichtentwurf A · Entwurf']);
 assert.equal(nodes['card-composition-backlinks'].children[0].textContent, 'Verwendet in');
 const detailMarkup = nodes['card-metadata'].innerHTML;
-assert(detailMarkup.indexOf('Kommentar') < detailMarkup.indexOf('card-composition-backlinks'));
+assert.match(nodes['card-reading'].innerHTML, /detail-text[\s\S]*Kommentar/);
+assert(!detailMarkup.includes('Kommentar'));
+assert(detailMarkup.includes('card-composition-backlinks'));
 assert(detailMarkup.indexOf('card-composition-backlinks') < detailMarkup.indexOf('>Status<'));
 renderUnchanged();
 assert.equal(buttons().length, 2, 'rerender must replace rather than duplicate buttons');

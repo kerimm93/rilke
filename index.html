@@ -2971,9 +2971,9 @@ function renderCardDetail() {
   $('card-detail-content').style.display = '';
   $('card-reading').innerHTML = breadcrumbHtml() +
     '<div class="detail-section"><div class="detail-label">ID: <span class="detail-meta">'+esc(c.sid)+' · '+esc(c.uid)+'</span></div></div>' +
-    '<div class="detail-section"><div class="detail-label">Text</div><div class="detail-text">'+esc(c.text)+'</div></div>';
+    '<div class="detail-section"><div class="detail-label">Text</div><div class="detail-text">'+esc(c.text)+'</div></div>' +
+    (c.comment ? '<div class="detail-section"><div class="detail-label">Kommentar</div><div class="detail-comment">'+esc(c.comment)+'</div></div>' : '');
   $('card-metadata').innerHTML =
-    (c.comment ? '<div class="detail-section"><div class="detail-label">Kommentar</div><div class="detail-comment">'+esc(c.comment)+'</div></div>' : '') +
     (compositions.length ? '<div class="detail-section" id="card-composition-backlinks"></div>' : '') +
     '<div class="detail-section"><div class="detail-label">Status</div><span class="status-dot '+c.status+'"></span> '+c.status+'</div>' +
     (c.parentUid ? '<div class="detail-section"><div class="detail-label">Elternkarte</div>'+familyCardLink(findCard(c.parentUid))+'</div>' : '') +
