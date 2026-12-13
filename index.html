@@ -2938,11 +2938,13 @@ function selectCard(cardUid) {
   rememberLinkOrigin();
   UI.searchQuery = $('card-search').value = '';
   UI.selectedCardUid = cardUid;
-  if (UI.tab === 'cards') renderCards();
-  else switchTab('cards',true);
+  const enteringCards = UI.tab !== 'cards';
+  if (enteringCards) switchTab('cards',true);
+  else renderCards();
   if (!showMobileCard()) {
     $('cards-detail').scrollTop = 0;
     $('cards-actions').scrollTop = 0;
+    if (enteringCards) focusSelectedCardElement(true);
   }
   return true;
 }
