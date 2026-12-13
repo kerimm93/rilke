@@ -22,7 +22,7 @@ Rilke unterstützt einen einfachen poetischen Arbeitsfluss:
    Längere Texte können in kleinere Unterkarten aufgeteilt werden.
 
 4. **Assoziationen entdecken**
-   Im Brainstorm-Modus werden Karten organisch auf einer papierartigen Fläche ausgelegt. Nachbarschaften erzeugen Relationen zwischen Karten.
+   Im Brainstorm-Modus werden Karten organisch auf einer papierartigen Fläche ausgelegt. Nachbarschaften lassen sich bewusst als Relationen speichern.
 
 5. **Relationen weiterverarbeiten**
    Interessante Kartenbeziehungen können markiert, kommentiert und in neue Karten überführt werden.
@@ -52,11 +52,27 @@ Rilke unterstützt einen einfachen poetischen Arbeitsfluss:
 * zufällige Auslage aktiver Karten auf einer papierartigen Fläche
 * organischer Board-Look mit leichter Kartenstreuung
 * unsichtbare Rasterlogik mit Wrap-Around-Nachbarschaft
-* Fokuskarte erzeugt Relationen zu Nachbarkarten
+* „Nachbarschaften speichern“ erzeugt die gerichteten Board-Relationen der Fokuskarte
 * Relationen werden als `pairRelations` gespeichert
 * interessante Relationen markieren
 * Notizen zu Relationen speichern
 * aus einer Relation neue Ideenkarten erzeugen
+
+### Werkbank im Kartenboard
+
+Unter **Brainstorm → Kartenboard** teilen sich Raster und mobile Liste dieselben Daten. Mit **Pin** bleibt eine Karte beim Mischen erhalten. Über **+ Gruppe** kann dieselbe Karte in mehreren Sammlungen stehen. Dazu braucht sie keinen Pin. Die Auslage und die Fokuskarte bleiben flüchtig. Auf dem Smartphone entfällt das Speichern räumlicher Nachbarschaften.
+
+Unter **Gruppen** lassen sich Name und mehrzeilige Notiz bearbeiten. **+ Abfolge** setzt „vor“ oder „direkt vor“. Tippe eine Regel an, um sie zu ändern oder aufzuheben. Die Regeln gelten nur in dieser Gruppe. Fehlen Karten oder wurden sie archiviert, bleiben die Verweise sichtbar und können entfernt werden.
+
+**Zu Komposition** zeigt die zulässigen nächsten Karten oder zusammenhängenden Blöcke. Wähle die Reihenfolge Schritt für Schritt, bei Bedarf mit „Letzten Schritt zurück“. Erst **Komposition erstellen** speichert einen Entwurf. Die Gruppennotiz wird kopiert. Spätere Änderungen an Reihenfolge, Titel und Notiz sind unabhängig. Kartentexte und Kartenkommentare bleiben über die UID geteilt.
+
+#### Speicherung und Gerätewechsel
+
+* `workbench` ist ein optionaler Teil von IndexedDB `state/appState` und ZIP `state/S.json`. Version 1 enthält `pins` (UIDs) und `groups` mit `uid`, `name`, `note`, `cardUids` und `rules` (from, to, direct). Die Sammelreihenfolge ist keine Gedichtreihenfolge. Direkte Ketten werden für die Zyklusprüfung und die Auswahl zu Blöcken zusammengefasst.
+* Unter **Speicher → ZIP wiederherstellen** nur eigene vertrauenswürdige Rilke-Backups in ein leeres Profil ohne Sync-Verlauf einlesen. Auch ältere ZIPs ohne Werkbank sind möglich. Wiederhergestellt wird der aktive Bestand, keine zusätzlichen Recovery-Kopien.
+* Vor dem ersten Gerätewechsel alle alten Tabs schließen, die PWA auf allen Geräten aktualisieren und Sicherungen anlegen. Ohne Werkbank bleibt der alte Sync-Fingerprint erhalten. Ab der ersten Werkbankänderung trägt der verschlüsselte Inhalt `syncVersion: 2`. Ältere Clients lehnen diesen Stand ab. Das äußere Verschlüsselungsformat bleibt unverändert.
+* Der Abgleich behandelt die Werkbank als Einheit. Bei beidseitigen unterschiedlichen Änderungen oder fehlendem Nachweis eines einseitigen Fortschritts stoppt der Merge. Beide Geräte sichern, Stände vergleichen und Anpassungen manuell auf einem gemeinsamen Stand nachführen. Es gibt keinen automatischen Gruppen-Konfliktdialog. Vor einem Gerätewechsel manuell synchronisieren. AIM bleibt lokal.
+* Tests im Projektordner mit laufendem lokalen Server auf Port 8000 und Playwright/Chromium: `node tests/workbench-smoke.js`, `node tests/workbench-browser.cjs`, `node tests/card-conflicts-browser.cjs`. Der Gist-Test nutzt simulierte HTTP-Antworten. Die reale Zwei-Geräte-Abnahme mit separatem Test-Gist steht aus.
 
 ### Kompositions-Modus
 

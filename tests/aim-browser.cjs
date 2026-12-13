@@ -160,6 +160,8 @@ const assert = require('node:assert/strict');
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),boardState);
  await page.getByRole('button',{name:'Kartenboard',exact:true}).click();
  await page.evaluate(()=>brainstormSelectCard(brainstormOrder[0]));
+ assert.equal(await page.evaluate(()=>brainstormRelationsForCard(brainstormOrder[0]).length),0);
+ await page.evaluate(()=>saveBenchNeighbors());
  assert.equal(await page.evaluate(()=>brainstormRelationsForCard(brainstormOrder[0]).length),4);
  // A failed AIM transaction must not swallow a pending ordinary card save.
  for (const action of ['start','advance']) {
