@@ -177,7 +177,7 @@ button.card-item{width:100%;text-align:left;min-height:44px}
   #card-search{font-size:16px}
   .btn.composition-backlink,.brainstorm-card .card-jump{min-height:44px}
   .link-trail .btn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #card-pager:not([hidden]){display:flex;gap:8px;align-items:center;margin:20px 0 env(safe-area-inset-bottom);padding-top:16px;border-top:1px solid var(--border)}
+  #card-pager:not([hidden]){display:flex;gap:8px;align-items:center;margin-bottom:20px}
   #card-pager button{flex:1;min-height:46px;justify-content:center;padding:6px}
   #card-pager button:disabled{opacity:.5;cursor:default}
   #card-position{font-size:.8rem;color:var(--ink-light)}
@@ -321,15 +321,18 @@ button.card-item{width:100%;text-align:left;min-height:44px}
   </div>
   <div class="panel panel-center" id="cards-detail">
     <div class="empty" id="cards-empty"><div class="icon">✎</div>Wähle eine Karte oder erstelle eine neue.</div>
-    <div id="card-detail-content" tabindex="-1" style="display:none"></div>
+    <div id="card-detail-content" tabindex="-1" style="display:none">
+      <div id="card-reading"></div>
+      <nav id="card-pager" aria-label="Karten durchblättern" hidden>
+        <button id="card-prev" class="btn">← Vorige Karte</button>
+        <span id="card-position" aria-live="polite"></span>
+        <button id="card-next" class="btn">Nächste Karte →</button>
+      </nav>
+      <div id="card-metadata"></div>
+    </div>
   </div>
   <div class="panel panel-right" id="cards-actions">
     <div id="card-actions-content"></div>
-    <nav id="card-pager" aria-label="Karten durchblättern" hidden>
-      <button id="card-prev" class="btn">← Vorige Karte</button>
-      <span id="card-position" aria-live="polite"></span>
-      <button id="card-next" class="btn">Nächste Karte →</button>
-    </nav>
   </div>
 </div>
 
@@ -2965,10 +2968,11 @@ function renderCardDetail() {
   if (!c) { $('cards-empty').style.display = ''; $('card-detail-content').style.display = 'none'; return; }
   var compositions = compositionsForCard(c.uid);
   $('cards-empty').style.display = 'none';
-  var el = $('card-detail-content'); el.style.display = '';
-  el.innerHTML = breadcrumbHtml() +
+  $('card-detail-content').style.display = '';
+  $('card-reading').innerHTML = breadcrumbHtml() +
     '<div class="detail-section"><div class="detail-label">ID: <span class="detail-meta">'+esc(c.sid)+' · '+esc(c.uid)+'</span></div></div>' +
-    '<div class="detail-section"><div class="detail-label">Text</div><div class="detail-text">'+esc(c.text)+'</div></div>' +
+    '<div class="detail-section"><div class="detail-label">Text</div><div class="detail-text">'+esc(c.text)+'</div></div>';
+  $('card-metadata').innerHTML =
     (c.comment ? '<div class="detail-section"><div class="detail-label">Kommentar</div><div class="detail-comment">'+esc(c.comment)+'</div></div>' : '') +
     (compositions.length ? '<div class="detail-section" id="card-composition-backlinks"></div>' : '') +
     '<div class="detail-section"><div class="detail-label">Status</div><span class="status-dot '+c.status+'"></span> '+c.status+'</div>' +

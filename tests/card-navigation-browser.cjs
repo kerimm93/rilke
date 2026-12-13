@@ -20,6 +20,10 @@ async function check(browser,width) {
       assert.equal(await el('#card-list-toggle').getAttribute('aria-expanded'),'false');
       const box = await el('#card-detail-content .detail-text').boundingBox();
       assert(box.y >= 0 && box.y < 500,'start of text is visible');
+      const pager = await el('#card-pager').boundingBox();
+      const gap = pager.y - (box.y + box.height);
+      assert(gap >= 0 && gap <= 24,'pager sits directly below the card text');
+      assert(pager.y + pager.height <= page.viewportSize().height,'short text and both buttons fit without scrolling');
       assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     }
   }
@@ -54,6 +58,7 @@ async function check(browser,width) {
     return JSON.stringify(S);
   });
   assert.equal(await el('#card-list-toggle').isVisible(),mobile);
+  assert.equal(await el('#card-pager').isVisible(),mobile);
   await click(row('u59'));
   await checkDetail('u59');
   if (mobile) {
