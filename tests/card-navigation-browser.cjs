@@ -20,6 +20,18 @@ async function check(browser,width) {
       assert.equal(await el('#card-list-toggle').getAttribute('aria-expanded'),'false');
       const box = await el('#card-detail-content .detail-text').boundingBox();
       assert(box.y >= 0 && box.y < 500,'start of text is visible');
+      const pager = await el('#card-pager').boundingBox();
+      const comment = el('#card-detail-content .detail-comment');
+      const hasComment = await page.evaluate(()=>!!findCard(UI.selectedCardUid).comment);
+      assert.equal(await comment.isVisible(),hasComment);
+      const last = hasComment ? await comment.boundingBox() : box;
+      if (hasComment) assert(last.y >= box.y + box.height,'comment follows text');
+      const gap = pager.y - (last.y + last.height);
+      assert(gap >= 0 && gap <= 24,'pager immediately follows text and optional comment');
+      assert(pager.y + pager.height <= (await el('#card-metadata').boundingBox()).y);
+      if (last.height < 150) {
+        assert(pager.y + pager.height <= page.viewportSize().height,'short cards fit without scrolling');
+      }
       assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
     }
   }
@@ -38,6 +50,7 @@ async function check(browser,width) {
       uid:'u'+i, sid:String(i+1), order:i, parentUid:null, childUids:[],status:'active',
       text:'Zeile '+i+(i===0||i===59?' Mond':''),comment:''
     }));
+    cards[0].comment='Kurzer Kommentar';
     cards[0].childUids=['sub'];
     cards.push({...cards[1],uid:'sub',sid:'1.a',text:'Kind',parentUid:'u0'});
     cards[1].status='archived';
@@ -54,6 +67,7 @@ async function check(browser,width) {
     return JSON.stringify(S);
   });
   assert.equal(await el('#card-list-toggle').isVisible(),mobile);
+  assert.equal(await el('#card-pager').isVisible(),mobile);
   await click(row('u59'));
   await checkDetail('u59');
   if (mobile) {

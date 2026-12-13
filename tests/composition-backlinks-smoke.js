@@ -38,7 +38,7 @@ class Element {
   set innerHTML(value) {
     this.markup = value;
     this.children = [];
-    if (this === nodes['card-detail-content']) {
+    if (this === nodes['card-metadata']) {
       delete nodes['card-composition-backlinks'];
       if (value.includes('id="card-composition-backlinks"')) {
         const anchor = new Element();
@@ -62,7 +62,7 @@ class Element {
   closest(selector) { return this.tagName === 'BUTTON' && selector.includes('button') ? this : null; }
   get nodeType() { return 1; }
 }
-['cards-empty', 'card-detail-content', 'comp-list', 'comp-detail', 'comp-preview',
+['cards-empty', 'card-detail-content', 'card-reading', 'card-metadata', 'comp-list', 'comp-detail', 'comp-preview',
  'view-cards', 'view-brainstorm', 'view-composition', 'card-search'].forEach(id => { nodes[id] = new Element(); });
 const tabs = ['Karten', 'Brainstorm', 'Komposition'].map(text => { const tab = new Element('button'); tab.textContent = text; return tab; });
 let saves = 0;
@@ -126,8 +126,10 @@ renderUnchanged();
 assert.deepEqual(Array.from(context.compositionsForCard('card'), comp => comp.uid), ['b','a']);
 assert.deepEqual(buttons().map(button => button.textContent), ['↗ Gedichtentwurf B · Entwurf','↗ Gedichtentwurf A · Entwurf']);
 assert.equal(nodes['card-composition-backlinks'].children[0].textContent, 'Verwendet in');
-const detailMarkup = nodes['card-detail-content'].innerHTML;
-assert(detailMarkup.indexOf('Kommentar') < detailMarkup.indexOf('card-composition-backlinks'));
+const detailMarkup = nodes['card-metadata'].innerHTML;
+assert.match(nodes['card-reading'].innerHTML, /detail-text[\s\S]*Kommentar/);
+assert(!detailMarkup.includes('Kommentar'));
+assert(detailMarkup.includes('card-composition-backlinks'));
 assert(detailMarkup.indexOf('card-composition-backlinks') < detailMarkup.indexOf('>Status<'));
 renderUnchanged();
 assert.equal(buttons().length, 2, 'rerender must replace rather than duplicate buttons');
