@@ -230,6 +230,45 @@ a{color:var(--accent);text-decoration:none}
 .card-conflict-dialog textarea { display:block; width:100%; box-sizing:border-box; }
 .card-conflict-dialog button { margin:8px 8px 0 0; }
 @media(max-width:600px) { .card-conflict-dialog { padding:12px; } .card-conflict-dialog table { min-width:580px; } }
+#wb-tools[hidden],#wb-side[hidden],#wb-return[hidden]{display:none}
+#bs-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:16px;padding:20px;align-content:start;min-width:0;min-height:0;overflow-wrap:anywhere}
+#bs-board[data-view=groups]{display:block;background-image:none}
+#bs-board .brainstorm-card{position:relative;width:auto;cursor:auto;transform:rotate(var(--tilt,0deg));padding:12px;gap:6px;min-width:0}
+.wb-text{white-space:pre-wrap;background:none;border:none;text-align:left;font-size:1rem;line-height:1.55;flex:1;overflow-wrap:anywhere;max-height:14em;overflow:auto}
+.wb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wb-row select,.wb-member p{flex:1 1 180px}
+.wb-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:680px;margin:auto;overflow-wrap:anywhere}
+.wb-stack p,.wb-stack li,.wb-stack .btn{white-space:pre-wrap;overflow-wrap:anywhere}
+.wb-stack ol{padding-left:26px}
+.wb-member,.wb-stack li{background:var(--surface);padding:12px;border-bottom:1px solid var(--border)}
+.wb-stack :is(input,textarea,select){min-width:0;width:100%;font-size:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px}
+#bs-board-workspace .btn,.wb-stack .btn,#wb-return{min-height:44px;padding:6px 10px;white-space:normal}
+#bs-board .brainstorm-card .btn{flex:auto;padding:4px}
+#wb-dialog [role=alert]{color:var(--accent)}
+#wb-dialog [role=alert]:empty{display:none}
+#wb-side{overflow:auto}
+#wb-area{display:flex;flex:1;min-height:0;overflow:hidden}
+@media(min-width:701px){
+  #bs-board:not([data-view=groups]){grid-template-columns:repeat(var(--cols),minmax(148px,1fr))}
+  #view-brainstorm{height:calc(100dvh - 60px);min-height:560px}
+  #wb-side{width:24%;min-width:210px}
+}
+@media(max-width:700px){
+  .app-header{padding:10px;gap:8px}
+  .tab-bar{width:100%;margin:0}
+  .tab-btn{flex:1;padding:8px 3px;min-height:44px}
+  #wb-area{display:block;overflow:visible}
+  #bs-board{grid-template-columns:1fr;padding:12px;gap:12px}
+  #bs-board .brainstorm-card{transform:none}
+  #bs-board .wb-text{max-height:none}
+  #bs-board-workspace .brainstorm-toolbar{padding:6px 10px;gap:5px}
+  #wb-nav{position:sticky;top:0;z-index:20}
+  #wb-nav .btn{flex:auto;padding:5px}
+  #wb-tools label,#wb-side{display:none}
+  #wb-side:has(.focus-card-box){display:block}
+  #wb-neighbors{display:none}
+  .wb-stack{scroll-margin-top:70px}
+}
 </style>
 </head>
 <body>
@@ -269,7 +308,12 @@ a{color:var(--accent);text-decoration:none}
   </div>
   <div id="aim-workspace" class="aim-workspace" style="display:none"></div>
   <div id="bs-board-workspace" style="display:flex;flex-direction:column;flex:1;min-height:0">
-  <div class="brainstorm-toolbar">
+  <div class="brainstorm-toolbar" id="wb-nav" aria-label="Werkbank">
+    <button class="btn" id="wb-discover" onclick="showBenchTab('discover')">Entdecken</button>
+    <button class="btn" id="wb-pins" onclick="showBenchTab('pins')">Pins</button>
+    <button class="btn" id="wb-groups" onclick="showBenchTab('groups')">Gruppen</button>
+  </div>
+  <div class="brainstorm-toolbar" id="wb-tools">
     <button class="btn" onclick="shuffleBrainstorm()">⟳ Neu mischen</button>
     <label style="font-size:0.8rem;color:var(--ink-light)">Spalten:
       <select id="bs-cols" onchange="setBrainstormCols(this.value)" style="padding:3px 6px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);font-size:0.8rem">
@@ -284,9 +328,10 @@ a{color:var(--accent);text-decoration:none}
     <button class="btn btn-sm" onclick="clearBrainstormFocus()" id="bs-clear-focus" style="display:none">✕ Fokus lösen</button>
     <span style="margin-left:auto;font-size:0.78rem;color:var(--ink-dim)" id="bs-info"></span>
   </div>
-  <div style="display:flex;flex:1;min-height:0;overflow:hidden">
-    <div class="brainstorm-board" id="bs-board"></div>
-    <div class="panel panel-right" style="overflow-y:auto">
+  <div id="wb-area">
+    <div class="brainstorm-board" id="bs-board" tabindex="-1"></div>
+    <div class="panel panel-right" id="wb-side">
+      <button class="btn" id="wb-neighbors" onclick="saveBenchNeighbors()">Nachbarschaften speichern</button>
       <div class="detail-label">Verbindungen</div>
       <div id="bs-connections"></div>
     </div>
@@ -297,6 +342,7 @@ a{color:var(--accent);text-decoration:none}
 <!-- ═══ KOMPOSITIONS-MODUS ═══ -->
 <div class="main" id="view-composition" style="display:none">
   <div class="panel panel-left">
+    <button class="btn" id="wb-return" hidden onclick="switchTab('brainstorm');setAimMode(false);showBenchTab('groups')">← Zur Werkbank</button>
     <button class="btn btn-accent" style="width:100%;margin-bottom:12px" onclick="openNewCompModal()">+ Neue Komposition</button>
     <div id="comp-list"></div>
     <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
@@ -2207,6 +2253,7 @@ function openModal(html) {
   overlay.classList.add('open');
 }
 function closeModal() {
+  if ($('wb-dialog') && _compositionMetadataSaving) return;
   var workflow = $('composition-workflow');
   if (workflow && workflow.getAttribute('aria-busy') === 'true') return;
   cancelModalAutofocus();
@@ -3267,73 +3314,291 @@ function shuffleBrainstorm() {
     var j = Math.floor(Math.random() * (i+1));
     var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
   }
-  brainstormOrder = arr;
+  // Prefer unseen cards whenever the collection exceeds the current layout.
+  const previous = new Set(brainstormOrder.length ? benchLayout().order : []);
+  brainstormOrder = arr.filter(id => !previous.has(id)).concat(arr.filter(id => previous.has(id)));
   brainstormActiveUid = '';
   brainstormJitters = {};
   arr.forEach(function(u) { brainstormJitters[u] = generateJitter(); });
   renderBrainstorm();
 }
 
-function renderBrainstorm() {
-  var cols = S.config.matrixCols || 5;
-  var rows = S.config.matrixRows || 4;
-  var total = cols * rows;
-  var order = brainstormOrder.slice(0, total);
+let benchTab = 'discover', benchGroupId = '', benchPlan = null;
+const bench = () => S.workbench || {version:1,pins:[],groups:[]};
+const benchGroup = w => w.groups.find(g => g.uid === benchGroupId);
+const benchCard = id => {
+  const c = findCard(id);
+  return c && c.status !== 'archived' ? c : null;
+};
+function benchLabel(id) {
+  const c = benchCard(id);
+  return c ? c.sid+' · '+c.text : 'Nicht verfügbar · '+id;
+}
 
-  $('bs-info').textContent = order.length + ' von ' + allActiveCards().length + ' Karten ausgelegt';
-  $('bs-clear-focus').style.display = brainstormActiveUid ? '' : 'none';
+function wbNode(tag,text,cls) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+function wbButton(text,action,primary=false) {
+  const button = wbNode('button',text,primary ? 'btn btn-accent' : 'btn');
+  button.type = 'button';
+  button.onclick = action;
+  return button;
+}
+function wbSelect(label,options,value) {
+  const el = wbNode('select');
+  el.setAttribute('aria-label',label);
+  for (const [id,text] of options) el.add(new Option(text,id));
+  if (value !== undefined) el.value = value;
+  return el;
+}
+function benchDialog(title) {
+  openModal('<div id="wb-dialog" class="wb-stack"><h3></h3><div role="alert"></div></div>');
+  const box = $('wb-dialog');
+  box.firstChild.textContent = title;
+  box.append(wbButton('Schließen',closeModal));
+  return box;
+}
 
-  var colSel = $('bs-cols'); var rowSel = $('bs-rows');
-  if (colSel) colSel.value = cols;
-  if (rowSel) rowSel.value = rows;
-
-  var board = $('bs-board');
-  var boardW = board.clientWidth || 800;
-  var boardH = board.clientHeight || 500;
-
-  var cardW = 152; var cardH = 84;
-  var padX = 24; var padY = 20;
-
-  var slotW = Math.max(cardW + 14, Math.floor((boardW - padX * 2) / cols));
-  var slotH = Math.max(cardH + 12, Math.floor((boardH - padY * 2) / rows));
-
-  var neighborIndices = [];
-  if (brainstormActiveUid) {
-    var activeIdx = order.indexOf(brainstormActiveUid);
-    if (activeIdx >= 0) neighborIndices = getTorusNeighbors(activeIdx, cols, rows);
+async function changeBench(edit,success) {
+  const next = cloneState(bench());
+  const dialog = $('wb-dialog');
+  try {
+    edit(next,benchGroup(next));
+    validateBench(next);
+    const error = await commitCompositionWorkflow(candidate => { candidate.workbench = next; });
+    if (error) throw Error(error);
+  } catch (e) {
+    if (dialog) dialog.querySelector('[role=alert]').textContent = e.message;
+    else toast(e.message);
+    return;
   }
+  if (dialog && dialog.isConnected) closeModal();
+  if (success) success();
+  renderBrainstorm();
+}
 
-  var neededW = padX * 2 + cols * slotW;
-  var neededH = padY * 2 + rows * slotH;
+function editBenchGroup(group,cardId) {
+  const box = benchDialog(group ? 'Gruppe bearbeiten' : cardId ? 'Karte zuordnen' : 'Neue Gruppe');
+  if (cardId) {
+    box.append(wbNode('p',benchLabel(cardId)));
+    for (const g of bench().groups) {
+      const included = g.cardUids.includes(cardId);
+      const add = wbButton((included ? '✓ ' : '+ ')+g.name,() =>
+        changeBench(w => w.groups.find(item => item.uid === g.uid).cardUids.push(cardId),() => {
+          benchGroupId = g.uid;
+          toast('Hinzugefügt · '+g.name);
+        }));
+      add.disabled = included;
+      box.append(add);
+    }
+    box.append(wbNode('strong','Neue Gruppe'));
+  }
+  const name = wbNode('input'), note = wbNode('textarea');
+  name.placeholder = 'Gruppenname';
+  name.setAttribute('aria-label','Gruppenname');
+  name.value = group ? group.name : '';
+  note.placeholder = 'Gruppennotiz (optional)';
+  note.setAttribute('aria-label','Gruppennotiz');
+  note.rows = 4;
+  note.value = group ? group.note : '';
+  box.append(name,note,wbButton(group ? 'Speichern' : 'Gruppe anlegen',() => {
+    if (!name.value.trim()) { name.focus(); return; }
+    const id = group ? group.uid : 'group_'+uid();
+    changeBench(w => {
+      const g = group ? w.groups.find(item => item.uid === id) :
+        {uid:id,cardUids:cardId ? [cardId] : [],rules:[]};
+      g.name = name.value.trim();
+      g.note = note.value;
+      if (!group) w.groups.push(g);
+    },() => { benchGroupId = id; toast('Gespeichert · '+name.value.trim()); });
+  },true));
+  (cardId && bench().groups.length ? box.querySelector('button') : name).focus();
+}
 
-  var html = '';
-  order.forEach(function(cardUid, idx) {
-    var c = findCard(cardUid); if (!c) return;
-    var row = Math.floor(idx / cols);
-    var col = idx % cols;
-    var baseX = padX + col * slotW + (slotW - cardW) / 2;
-    var baseY = padY + row * slotH + (slotH - cardH) / 2;
-    var jit = brainstormJitters[cardUid] || {dx:0,dy:0,rot:0};
-    var x = baseX + jit.dx;
-    var y = baseY + jit.dy;
-    var rot = jit.rot;
-    var isActive = cardUid === brainstormActiveUid;
-    var isNeighbor = neighborIndices.indexOf(idx) >= 0;
-    var cls = 'brainstorm-card';
-    if (isActive) cls += ' active';
-    else if (isNeighbor) cls += ' neighbor';
+function editBenchRule(g,index) {
+  const old = g.rules[index];
+  const box = benchDialog(old ? 'Abfolge ändern' : 'Abfolge festlegen');
+  const options = g.cardUids.map(id => [id,benchLabel(id)]);
+  const from = wbSelect('Erste Karte',options,old ? old.from : g.cardUids[0]);
+  const kind = wbSelect('Abfolge',[['before','vor'],['direct','direkt vor']],old && old.direct ? 'direct' : 'before');
+  const to = wbSelect('Zweite Karte',options,old ? old.to : g.cardUids[1]);
+  box.append(from,kind,to,wbButton('Regel speichern',() => changeBench((w,current) => {
+    const rule = {from:from.value,to:to.value,direct:kind.value === 'direct'};
+    if (current.rules.some((r,i) => i !== index && r.from === rule.from && r.to === rule.to))
+      throw Error('Dieses Paar ist schon festgelegt. Bitte die vorhandene Regel ändern.');
+    current.rules.splice(old ? index : current.rules.length,old ? 1 : 0,rule);
+  }),true));
+  if (old) box.append(wbButton('Regel aufheben',() => changeBench((w,current) => current.rules.splice(index,1))));
+  from.focus();
+}
 
-    html += '<div class="'+cls+'" style="left:'+x+'px;top:'+y+'px;transform:rotate('+rot+'deg)" onclick="brainstormSelectCard(\''+cardUid+'\')">' +
-      '<span class="sid">'+esc(c.sid)+'</span>' +
-      '<span class="text">'+esc(truncate(c.text,48))+'</span>' +
-    '</div>';
+function showBenchTab(tab) {
+  benchTab = tab;
+  benchPlan = null;
+  brainstormActiveUid = '';
+  renderBrainstorm();
+  $('bs-board').scrollTop = 0;
+  $('bs-board').focus({preventScroll:true});
+}
+
+function renderBenchPlan(box,g) {
+  const {choices,selected} = benchOrder(g,benchPlan.prefix);
+  box.append(wbNode('h3',g.name+' · Reihenfolge'));
+  const actions = wbNode('div',null,'wb-row');
+  actions.append(wbButton('Zur Gruppe',() => showBenchTab('groups')));
+  if (selected.length) actions.append(wbButton('Letzten Schritt zurück',() => {
+    benchPlan.prefix.pop();
+    renderBrainstorm();
+  }));
+  box.append(actions);
+  const list = wbNode('ol');
+  for (const id of selected) list.append(wbNode('li',benchLabel(id)));
+  box.append(list);
+  if (choices.length) {
+    box.append(wbNode('strong','Was folgt? · '+selected.length+' von '+g.cardUids.length));
+    for (const ids of choices) box.append(wbButton(ids.map(benchLabel).join('\n↓\n'),() => {
+      benchPlan.prefix.push(ids[0]);
+      renderBrainstorm();
+      $('wb-choices').focus();
+    }));
+    box.querySelector('strong').id = 'wb-choices';
+    box.querySelector('strong').tabIndex = -1;
+    return;
+  }
+  const submit = wbButton('Komposition erstellen',async () => {
+    if (!selected.every(benchCard) || stableStringify(benchGroup(bench())) !== benchPlan.guard)
+      return toast('Gruppe geändert. Bitte neu ordnen.');
+    const comp = makeComposition(g.name,selected.slice());
+    comp.note = g.note;
+    const error = await commitCompositionWorkflow(candidate => candidate.compositions.push(comp));
+    if (error) return toast(error);
+    benchPlan = null;
+    UI.selectedCompositionUid = comp.uid;
+    UI.compositionOrigin = null;
+    $('wb-return').hidden = false;
+    switchTab('composition');
+    $('wb-return').focus();
+  },true);
+  submit.id = 'wb-choices';
+  box.append(submit);
+}
+
+function renderBenchGroups(board) {
+  const box = wbNode('section',null,'wb-stack');
+  board.append(box);
+  const groups = bench().groups;
+  let g = benchGroup(bench()) || groups[0];
+  benchGroupId = g ? g.uid : '';
+  if (benchPlan && (!g || benchPlan.guard !== stableStringify(g) || !g.cardUids.every(benchCard))) benchPlan = null;
+  if (benchPlan) return renderBenchPlan(box,g);
+  const row = wbNode('div',null,'wb-row');
+  box.append(row);
+  if (g) {
+    const picker = wbSelect('Gruppe',groups.map(item => [item.uid,item.name]),g.uid);
+    picker.onchange = () => { benchGroupId = picker.value; showBenchTab('groups'); };
+    row.append(picker);
+  }
+  row.append(wbButton('+ Gruppe',() => editBenchGroup()));
+  if (!g) return box.append(wbNode('p','Sammle Karten mit „+ Gruppe“ direkt beim Entdecken.'));
+  box.append(wbNode('h3',g.name),wbNode('p',g.note || 'Noch keine Gruppennotiz.'));
+  const actions = wbNode('div',null,'wb-row');
+  actions.append(wbButton('Name & Notiz',() => editBenchGroup(g)));
+  if (g.cardUids.length && g.cardUids.every(benchCard)) {
+    actions.append(wbButton('Zu Komposition',() => {
+      benchPlan = {guard:stableStringify(g),prefix:[]};
+      renderBrainstorm();
+      $('wb-choices').focus();
+    },true));
+  } else box.append(wbNode('p',g.cardUids.length ? 'Entferne fehlende oder archivierte Karten vor dem Ordnen.' : 'Füge beim Entdecken oder aus den Pins Karten hinzu.'));
+  box.append(actions);
+  if (g.cardUids.length > 1) {
+    box.append(wbNode('strong','Abfolgen'));
+    for (const [i,r] of g.rules.entries()) {
+      box.append(wbButton(benchLabel(r.from)+(r.direct ? '  → direkt vor →  ' : '  → vor →  ')+benchLabel(r.to),() => editBenchRule(g,i)));
+    }
+    box.append(wbButton('+ Abfolge',() => editBenchRule(g)));
+  }
+  box.append(wbNode('strong','Sammlung · '+g.cardUids.length));
+  for (const id of g.cardUids) {
+    const item = wbNode('div',null,'wb-row wb-member');
+    item.append(wbNode('p',benchLabel(id)),wbButton('Entfernen',() => {
+      if (!confirm('Aus dieser Gruppe entfernen? Zugehörige Abfolgen werden aufgehoben.')) return;
+      changeBench((w,current) => {
+        current.cardUids = current.cardUids.filter(u => u !== id);
+        current.rules = current.rules.filter(r => r.from !== id && r.to !== id);
+      });
+    }));
+    box.append(item);
+  }
+  box.append(wbButton('Gruppe löschen',() => {
+    if (confirm('Gruppe samt Notiz und Abfolgen löschen? Karten und Kompositionen bleiben erhalten.'))
+      changeBench(w => { w.groups = w.groups.filter(item => item.uid !== g.uid); });
+  }));
+}
+
+function benchLayout() {
+  const active = new Set(allActiveCards().map(c => c.uid));
+  const pins = bench().pins.filter(id => active.has(id));
+  const seen = new Set(pins);
+  brainstormOrder = brainstormOrder.filter(id => active.has(id));
+  const known = new Set(brainstormOrder);
+  for (const id of active) if (!known.has(id)) brainstormOrder.push(id);
+  const cols = S.config.matrixCols || 5, rows = S.config.matrixRows || 4;
+  const order = pins.concat(brainstormOrder.filter(id => !seen.has(id)).slice(0,Math.max(1,cols*rows-pins.length)));
+  return {order,cols,rows:Math.max(rows,Math.ceil(order.length/cols))};
+}
+
+function renderBrainstorm() {
+  const board = $('bs-board'), w = bench(), discovering = benchTab === 'discover';
+  const {order,cols,rows} = benchLayout();
+  const ids = discovering ? order : w.pins;
+  $('wb-pins').textContent = 'Pins · '+w.pins.length;
+  $('wb-groups').textContent = 'Gruppen · '+w.groups.length;
+  for (const key of ['discover','pins','groups']) {
+    $('wb-'+key).classList.toggle('btn-accent',benchTab === key);
+    $('wb-'+key).setAttribute('aria-pressed',String(benchTab === key));
+  }
+  $('wb-tools').hidden = !discovering;
+  $('wb-side').hidden = !discovering;
+  $('bs-info').textContent = order.length+' von '+brainstormOrder.length+' Karten';
+  $('bs-cols').value = cols;
+  $('bs-rows').value = S.config.matrixRows;
+  if (!order.includes(brainstormActiveUid)) brainstormActiveUid = '';
+  $('bs-clear-focus').style.display = brainstormActiveUid ? '' : 'none';
+  board.replaceChildren();
+  board.dataset.view = benchTab;
+  board.style.setProperty('--cols',cols);
+  if (benchTab === 'groups') return renderBenchGroups(board);
+  const neighbors = brainstormActiveUid ? getTorusNeighbors(order.indexOf(brainstormActiveUid),cols,rows) : [];
+  if (!ids.length) board.append(wbNode('p',discovering ? 'Lege zuerst eine Karte an.' : 'Pinne Karten beim Entdecken.'));
+  ids.forEach((id,i) => {
+    const c = benchCard(id), pinned = w.pins.includes(id);
+    const tile = wbNode('article',null,'brainstorm-card');
+    const jitter = brainstormJitters[id];
+    if (jitter) tile.style.setProperty('--tilt',jitter.rot+'deg');
+    tile.classList.toggle('active',id === brainstormActiveUid);
+    tile.classList.toggle('neighbor',neighbors.includes(i));
+    const text = wbButton(c ? c.text : benchLabel(id),() => {
+      if (!c) return;
+      if (discovering) brainstormSelectCard(id);
+      else editBenchGroup(null,id);
+    });
+    text.className = 'wb-text';
+    const actions = wbNode('div',null,'wb-row');
+    const pin = wbButton(pinned ? 'Lösen' : 'Pin',() => changeBench(data => {
+      if (pinned) data.pins = data.pins.filter(u => u !== id);
+      else data.pins.push(id);
+    }),pinned);
+    pin.setAttribute('aria-pressed',String(pinned));
+    actions.append(pin);
+    if (c) actions.append(wbButton('+ Gruppe',() => editBenchGroup(null,id)));
+    tile.append(wbNode('span',c ? c.sid : '–','sid'),text,actions);
+    board.append(tile);
   });
-
-  board.innerHTML = html;
-  board.style.minWidth = neededW + 'px';
-  board.style.minHeight = neededH + 'px';
-
-  renderBrainstormConnections();
+  if (discovering) renderBrainstormConnections();
 }
 
 function getTorusNeighbors(idx, cols, rows) {
@@ -3349,9 +3614,13 @@ function getTorusNeighbors(idx, cols, rows) {
 
 function brainstormSelectCard(cardUid) {
   brainstormActiveUid = cardUid;
-  var cols = S.config.matrixCols || 5;
-  var rows = S.config.matrixRows || 4;
-  var order = brainstormOrder.slice(0, cols * rows);
+  renderBrainstorm();
+  if (matchMedia('(max-width:700px)').matches) $('wb-side').scrollIntoView();
+}
+
+function saveBenchNeighbors() {
+  const cardUid = brainstormActiveUid;
+  const {order,cols,rows} = benchLayout();
   var idx = order.indexOf(cardUid);
   if (idx < 0) return;
 
@@ -3384,6 +3653,7 @@ function clearBrainstormFocus() { brainstormActiveUid = ''; renderBrainstorm(); 
 
 function renderBrainstormConnections() {
   var el = $('bs-connections');
+  $('wb-neighbors').disabled = !brainstormActiveUid;
   if (!brainstormActiveUid) {
     el.innerHTML = '<div class="empty" style="padding:24px"><div class="icon">◇</div>Wähle eine Karte auf dem Board,<br>um Nachbarschaften zu entdecken.</div>';
     return;
