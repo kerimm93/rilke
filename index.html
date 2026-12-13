@@ -170,7 +170,7 @@ a{color:var(--accent);text-decoration:none}
 .comp-workflow-feedback:empty{display:none}
 #composition-workflow .modal-actions{flex-wrap:wrap}
 #composition-workflow h3{overflow-wrap:anywhere}
-.comp-card-comment .btn,.comp-return,#card-add-to-composition,#comp-workflow-new,#composition-workflow .modal-actions .btn{min-height:44px}
+.comp-card-comment .btn,.comp-return,#card-add-to-composition,#card-add-to-group,#comp-workflow-new,#composition-workflow .modal-actions .btn{min-height:44px}
 .comp-picker-item{display:block;width:100%;text-align:left}
 .comp-picker-item:disabled{cursor:default;color:var(--ink);opacity:1}
 .comp-picker-item:disabled:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -2824,7 +2824,9 @@ function renderCardActions() {
     '<div class="detail-label">Aktionen</div>' +
     '<div class="btn-group" style="flex-direction:column">' +
       '<button class="btn" onclick="openEditCardModal(\''+c.uid+'\')">✏ Bearbeiten</button>' +
-      (c.status !== 'archived' ? '<button id="card-add-to-composition" class="btn" onclick="openAddToComposition()">Zu Komposition hinzufügen</button>' : '') +
+      (c.status !== 'archived' ?
+        '<button id="card-add-to-composition" class="btn" onclick="openAddToComposition()">Zu Komposition hinzufügen</button>' +
+        '<button id="card-add-to-group" class="btn" onclick="openAddToGroup()">Zu Gruppe hinzufügen</button>' : '') +
       '<button class="btn" onclick="openNewCardModal(\''+c.uid+'\',\'child\')">↳ Unterkarte</button>' +
       '<button class="btn" onclick="openNewCardModal(\''+c.parentUid+'\',\'sibling\')">↔ Schwesterkarte</button>' +
       '<button class="btn" onclick="openSplitModal(\''+c.uid+'\')">✂ Text splitten</button>' +
@@ -3384,6 +3386,7 @@ async function changeBench(edit,success) {
   }
   if (dialog && dialog.isConnected) closeModal();
   if (success) success();
+  if (UI.tab !== 'brainstorm') return;
   renderBrainstorm();
   if (focusKey) {
     const tile = [...$('bs-board').children].find(el => el.dataset.benchId === focusKey);
@@ -3391,17 +3394,32 @@ async function changeBench(edit,success) {
   }
 }
 
+function openAddToGroup() {
+  const card = benchCard(UI.selectedCardUid);
+  if (!card || !ensureStateWritable()) return;
+  editBenchGroup(null,card.uid);
+  returnCardModalFocusToTree();
+}
+
 function editBenchGroup(group,cardId) {
   const box = benchDialog(group ? 'Gruppe bearbeiten' : cardId ? 'Karte zuordnen' : 'Neue Gruppe');
+  function groupSaved(id,message) {
+    if (!benchPlan) benchGroupId = id;
+    toast(message);
+  }
   if (cardId) {
     box.append(wbNode('p',benchLabel(cardId)));
     for (const g of bench().groups) {
       const included = g.cardUids.includes(cardId);
       const add = wbButton((included ? '✓ ' : '+ ')+g.name,() =>
-        changeBench(w => w.groups.find(item => item.uid === g.uid).cardUids.push(cardId),() => {
-          benchGroupId = g.uid;
-          toast('Hinzugefügt · '+g.name);
-        }));
+        changeBench(w => w.groups.find(item => item.uid === g.uid).cardUids.push(cardId),
+          () => {
+            // Appending an unconstrained card keeps the chosen prefix valid.
+            if (benchPlan && benchGroupId === g.uid && benchPlan.guard === stableStringify(g)) {
+              benchPlan.guard = stableStringify(benchGroup(bench()));
+            }
+            groupSaved(g.uid,'Hinzugefügt · '+g.name);
+          }));
       add.disabled = included;
       box.append(add);
     }
@@ -3424,7 +3442,7 @@ function editBenchGroup(group,cardId) {
       g.name = name.value.trim();
       g.note = note.value;
       if (!group) w.groups.push(g);
-    },() => { benchGroupId = id; toast('Gespeichert · '+name.value.trim()); });
+    },() => groupSaved(id,(cardId ? 'Hinzugefügt · ' : 'Gespeichert · ')+name.value.trim()));
   },true));
   (cardId && bench().groups.length ? box.querySelector('button') : name).focus();
 }

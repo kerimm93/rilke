@@ -62,6 +62,8 @@ Rilke unterstützt einen einfachen poetischen Arbeitsfluss:
 
 Unter **Brainstorm → Kartenboard** teilen sich Raster und mobile Liste dieselben Daten. Mit **Pin** bleibt eine Karte beim Mischen erhalten. Über **+ Gruppe** kann dieselbe Karte in mehreren Sammlungen stehen. Dazu braucht sie keinen Pin. Die Auslage und die Fokuskarte bleiben flüchtig. Auf dem Smartphone entfällt das Speichern räumlicher Nachbarschaften.
 
+Auch direkt unter **Karten → Aktionen → Zu Gruppe hinzufügen** kannst du eine bestehende Gruppe wählen oder eine neue mit Notiz anlegen. Ein Häkchen zeigt bestehende Zuordnungen. Danach kannst du an derselben Stelle in der Kartenliste weiterlesen.
+
 Unter **Gruppen** lassen sich Name und mehrzeilige Notiz bearbeiten. **+ Abfolge** setzt „vor“ oder „direkt vor“. Tippe eine Regel an, um sie zu ändern oder aufzuheben. Die Regeln gelten nur in dieser Gruppe. Fehlen Karten oder wurden sie archiviert, bleiben die Verweise sichtbar und können entfernt werden.
 
 **Zu Komposition** zeigt die zulässigen nächsten Karten oder zusammenhängenden Blöcke. Wähle die Reihenfolge Schritt für Schritt, bei Bedarf mit „Letzten Schritt zurück“. Erst **Komposition erstellen** speichert einen Entwurf. Die Gruppennotiz wird kopiert. Spätere Änderungen an Reihenfolge, Titel und Notiz sind unabhängig. Kartentexte und Kartenkommentare bleiben über die UID geteilt.
