@@ -8,7 +8,7 @@ function source(name) {
   const end = html.indexOf('\n}', match.index);
   return html.slice(match.index, end + 2);
 }
-const nodes = {'card-pager':{},'card-position':{},'card-prev':{},'card-next':{}};
+const nodes = {'card-usage':{},'card-pager':{},'card-position':{},'card-prev':{},'card-next':{}};
 const messages = [];
 let writes = [], failed = false, release = null, closes = 0, debounced = 0, clock = 0;
 const context = {
@@ -36,7 +36,7 @@ const context = {
 };
 vm.createContext(context);
 const names = ['breadcrumbHtml','cardLink','familyCardLink','renderCardPager','compositionDisplayTitle','compositionNote','isCompositionStatus','compositionStatus','compositionStatusLabel',
-  'compositionUsageLookup','compositionUsageDescription','refreshCompositionCardUsage','refreshCompositionMetadataViews','renderCompList',
+  'compositionsForCard','compositionUsageLookup','compositionUsageDescription','updateCardUsageIndicator','refreshCompositionCardUsage','refreshCompositionMetadataViews','renderCompList',
   'persistCompositionMetadata','doEditComp','changeCompositionStatus','doCreateComp','makeComposition',
   'openEditCompModal','renderCompDetail','renderCardsList','renderCardTree','cardItemHtml',
   'rootCards','childrenOf','allActiveCards','cardTreeOrder','findComp','findCard','cardMatchesSearch',
@@ -227,6 +227,8 @@ function reset() {
     release(); release=null; await statusSave;
     const expectedUsage=rejectWrite?'unpublished':'published';
     assert(row.classes.has('composition-'+expectedUsage));
+    assert.equal(nodes['card-usage'].className,'composition-'+expectedUsage);
+    assert.equal(nodes['card-usage'].textContent,rejectWrite?'In Entwurf':'Veröffentlicht');
     assert.equal(row.classes.size,1);
     assert.equal(backlink.textContent,'↗ Gedicht · '+(rejectWrite?'Entwurf':'Veröffentlicht'));
     assert.equal(backlink.attributes['aria-label'],'Komposition Gedicht, '+(rejectWrite?'Entwurf':'Veröffentlicht')+', öffnen');
@@ -297,6 +299,7 @@ function reset() {
   context.S.compositions[0].status='published'; context.refreshCompositionCardUsage();
   assert(visibleRow.classes.has('composition-published')); assert(!visibleRow.classes.has('composition-unpublished'));
   context.S.compositions=[]; context.refreshCompositionCardUsage();
+  assert.equal(nodes['card-usage'].hidden,true);
   assert.equal(visibleRow.classes.size,0); assert.equal(visibleRow.attributes['aria-description'],undefined);
   assert.strictEqual(visibleRow,rowIdentity,'visible refresh must preserve DOM identity/focus');
   context.document.querySelectorAll=()=>[];

@@ -15,10 +15,22 @@ async function check(browser,width) {
   async function checkDetail(id) {
     assert.equal(await selected(),id);
     assert(await el('#card-detail-content .detail-text').isVisible());
+    const indicator = el('#card-usage');
+    const label = {u2:'In Entwurf',u59:'Veröffentlicht'}[id];
+    assert.equal(await indicator.isVisible(),!!label);
+    if (label) {
+      assert.equal(await indicator.textContent(),label);
+      const border = node => getComputedStyle(node).borderTopColor;
+      assert.equal(await indicator.evaluate(border),await row(id).evaluate(border));
+    }
     if (mobile) {
       assert(await el('#cards-tree').isHidden());
       assert.equal(await el('#card-list-toggle').getAttribute('aria-expanded'),'false');
       const box = await el('#card-detail-content .detail-text').boundingBox();
+      if (label) {
+        const badge = await indicator.boundingBox();
+        assert(badge.y >= 0 && badge.y + badge.height <= box.y,'usage is visible above the text');
+      }
       assert(box.y >= 0 && box.y < 500,'start of text is visible');
       const pager = await el('#card-pager').boundingBox();
       const comment = el('#card-detail-content .detail-comment');
@@ -61,7 +73,10 @@ async function check(browser,width) {
       {uid:'deep',fromCardUid:'u59',toCardUid:'u58',origin:'manual'},
       {uid:'rel',fromCardUid:'u2',toCardUid:'u59',origin:'brainstorm',positionType:'oben'}
     ];
-    S.compositions=[makeComposition('Abend <Licht>',['u2','u59'])];
+    S.compositions=[
+      makeComposition('Abend <Licht>',['u2','u59']),
+      {...makeComposition('Morgen',['u59']),status:'published'}
+    ];
     S.workbench={version:1,pins:['u0'],groups:[{uid:'g',name:'Nacht',cardUids:['u0'],rules:[],note:''}]};
     renderCards();
     return JSON.stringify(S);

@@ -81,7 +81,7 @@ context = {
   renderBrainstorm(){}, shuffleBrainstorm(){}, brainstormOrder:[],
 };
 vm.createContext(context);
-const names = ['findCard', 'findComp', 'compositionNote', 'isCompositionStatus', 'compositionStatus', 'compositionStatusLabel', 'compositionUsageLookup', 'compositionUsageDescription', 'refreshCompositionCardUsage', 'refreshCompositionMetadataViews', 'persistCompositionMetadata', 'compositionsForCard', 'compositionDisplayTitle',
+const names = ['findCard', 'findComp', 'compositionNote', 'isCompositionStatus', 'compositionStatus', 'compositionStatusLabel', 'compositionUsageLookup', 'compositionUsageDescription','updateCardUsageIndicator', 'refreshCompositionCardUsage', 'refreshCompositionMetadataViews', 'persistCompositionMetadata', 'compositionsForCard', 'compositionDisplayTitle',
   'rememberLinkOrigin', 'breadcrumbHtml','cardLink','familyCardLink', 'focusCompositionTitle', 'openCompositionFromCard', 'renderCompositionBacklinks', 'renderCardDetail', 'renderCards',
   'switchTab', 'renderComposition', 'renderCompList', 'renderCompDetail', 'renderCompPreview',
   'addCardToComp', 'insertCompositionCard', 'removeCompCard', 'doEditComp', 'doDeleteComp', 'isKeyboardFormControl'];

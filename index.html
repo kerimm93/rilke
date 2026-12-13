@@ -53,8 +53,8 @@ a{color:var(--accent);text-decoration:none}
 .card-item.selected{border-color:var(--accent);background:var(--surface-2);box-shadow:0 0 0 2px var(--accent-soft)}
 .card-item[data-card-tree-uid]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .card-item[data-card-tree-uid].selected::before{content:'›';display:inline-block;margin-right:5px;font-weight:700;color:var(--ink)}
-.card-item[data-card-tree-uid].composition-unpublished{--usage-color:var(--composition-purple);--usage-glow:var(--composition-glow)}
-.card-item[data-card-tree-uid].composition-published{--usage-color:var(--green);--usage-glow:transparent}
+.composition-unpublished{--usage-color:var(--composition-purple);--usage-glow:var(--composition-glow)}
+.composition-published{--usage-color:var(--green);--usage-glow:transparent}
 .card-item[data-card-tree-uid].composition-unpublished,.card-item[data-card-tree-uid].composition-published{border-color:var(--usage-color);box-shadow:0 0 5px 1px var(--usage-glow),var(--shadow)}
 .card-item[data-card-tree-uid].composition-unpublished:hover,.card-item[data-card-tree-uid].composition-published:hover{box-shadow:0 0 5px 1px var(--usage-glow),var(--shadow-lg)}
 .card-item[data-card-tree-uid].composition-unpublished.selected,.card-item[data-card-tree-uid].composition-published.selected{box-shadow:0 0 0 2px var(--accent-soft),0 0 6px 3px var(--usage-glow)}
@@ -65,6 +65,10 @@ a{color:var(--accent);text-decoration:none}
 
 /* ═══ DETAIL PANEL ═══ */
 .detail-section{margin-bottom:20px}
+.card-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.card-heading .detail-label{margin-bottom:0}
+#card-usage:not([hidden]){display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--usage-color);border-radius:1em;background:var(--surface);color:var(--ink);font-size:.8rem}
+#card-usage::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--usage-color)}
 .detail-label{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-dim);margin-bottom:6px;font-weight:500}
 .detail-text{font-size:1rem;line-height:1.6;white-space:pre-wrap}
 .detail-comment{font-size:0.9rem;color:var(--ink-light);font-style:italic;line-height:1.5;white-space:pre-wrap}
@@ -2121,9 +2125,20 @@ function compositionUsageDescription(usage) {
     usage === 'unpublished' ? 'In unveröffentlichter Komposition verwendet' : '';
 }
 
+function updateCardUsageIndicator(usage, compositions) {
+  const indicator = $('card-usage');
+  if (!indicator) return;
+  indicator.hidden = !usage;
+  indicator.className = usage ? 'composition-' + usage : '';
+  indicator.title = compositionUsageDescription(usage);
+  indicator.textContent = !usage ? '' : usage === 'published' ? 'Veröffentlicht' :
+    compositions.some(comp => compositionStatus(comp) === 'draft') ? 'In Entwurf' : 'In fertigem Werk';
+}
+
 function refreshCompositionCardUsage() {
   if (UI.tab !== 'cards') return;
   var lookup = compositionUsageLookup();
+  updateCardUsageIndicator(lookup.get(UI.selectedCardUid), compositionsForCard(UI.selectedCardUid));
   document.querySelectorAll('#cards-tree [data-card-tree-uid]').forEach(function(node){
     var usage = lookup.get(node.dataset.cardTreeUid);
     node.classList.toggle('composition-published', usage === 'published');
@@ -2832,16 +2847,20 @@ async function gistSyncManual(){ if(_aimSaving){ toast('AIM wird gespeichert –
    KARTEN-MODUS — Rendering
    ═══════════════════════════════════════════ */
 
-function renderCards() { renderCardsList(); renderCardDetail(); renderCardActions(); }
+function renderCards() {
+  const usageLookup = compositionUsageLookup();
+  renderCardsList(usageLookup);
+  renderCardDetail(usageLookup);
+  renderCardActions();
+}
 
 function cardMatchesSearch(card, query) {
   return (card.text||'').toLowerCase().includes(query) || (card.comment||'').toLowerCase().includes(query) || (card.sid||'').toLowerCase().includes(query);
 }
 
-function renderCardsList() {
+function renderCardsList(usageLookup = compositionUsageLookup()) {
   var container = $('cards-tree');
   var q = (UI.searchQuery || '').toLowerCase();
-  var usageLookup = compositionUsageLookup();
   var roots = rootCards();
   if (q) {
     var matches = allActiveCards().filter(function(c){ return cardMatchesSearch(c, q); });
@@ -2963,14 +2982,17 @@ function familyCardLink(card) {
   return cardLink(card,'card-item','<span class="sid">'+esc(card.sid)+'</span> <span class="text">'+esc(truncate(card.text,40))+'</span>');
 }
 
-function renderCardDetail() {
+function renderCardDetail(usageLookup = compositionUsageLookup()) {
   var c = findCard(UI.selectedCardUid);
   if (!c) { $('cards-empty').style.display = ''; $('card-detail-content').style.display = 'none'; return; }
   var compositions = compositionsForCard(c.uid);
   $('cards-empty').style.display = 'none';
   $('card-detail-content').style.display = '';
   $('card-reading').innerHTML = breadcrumbHtml() +
-    '<div class="detail-section"><div class="detail-label">ID: <span class="detail-meta">'+esc(c.sid)+' · '+esc(c.uid)+'</span></div></div>' +
+    '<div class="detail-section card-heading">' +
+      '<div class="detail-label">ID: <span class="detail-meta">'+esc(c.sid)+' · '+esc(c.uid)+'</span></div>' +
+      '<span id="card-usage" hidden></span>' +
+    '</div>' +
     '<div class="detail-section"><div class="detail-label">Text</div><div class="detail-text">'+esc(c.text)+'</div></div>' +
     (c.comment ? '<div class="detail-section"><div class="detail-label">Kommentar</div><div class="detail-comment">'+esc(c.comment)+'</div></div>' : '');
   $('card-metadata').innerHTML =
@@ -2978,6 +3000,7 @@ function renderCardDetail() {
     '<div class="detail-section"><div class="detail-label">Status</div><span class="status-dot '+c.status+'"></span> '+c.status+'</div>' +
     (c.parentUid ? '<div class="detail-section"><div class="detail-label">Elternkarte</div>'+familyCardLink(findCard(c.parentUid))+'</div>' : '') +
     '<div class="detail-section"><div class="detail-label">Erstellt</div><div class="detail-meta">'+esc(c.createdAt)+'</div></div>';
+  updateCardUsageIndicator(usageLookup.get(c.uid), compositions);
   renderCompositionBacklinks(compositions);
 }
 
