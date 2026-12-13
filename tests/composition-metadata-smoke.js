@@ -8,7 +8,7 @@ function source(name) {
   const end = html.indexOf('\n}', match.index);
   return html.slice(match.index, end + 2);
 }
-const nodes = {};
+const nodes = {'card-pager':{},'card-position':{},'card-prev':{},'card-next':{}};
 const messages = [];
 let writes = [], failed = false, release = null, closes = 0, debounced = 0, clock = 0;
 const context = {
@@ -35,7 +35,7 @@ const context = {
   truncate:(text,n)=>String(text || '').slice(0,n),
 };
 vm.createContext(context);
-const names = ['compositionDisplayTitle','compositionNote','isCompositionStatus','compositionStatus','compositionStatusLabel',
+const names = ['breadcrumbHtml','cardLink','familyCardLink','renderCardPager','compositionDisplayTitle','compositionNote','isCompositionStatus','compositionStatus','compositionStatusLabel',
   'compositionUsageLookup','compositionUsageDescription','refreshCompositionCardUsage','refreshCompositionMetadataViews','renderCompList',
   'persistCompositionMetadata','doEditComp','changeCompositionStatus','doCreateComp','makeComposition',
   'openEditCompModal','renderCompDetail','renderCardsList','renderCardTree','cardItemHtml',
