@@ -68,7 +68,7 @@ a{color:var(--accent);text-decoration:none}
 .card-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
 .card-heading .detail-label{margin-bottom:0}
 #card-usage:not([hidden]){display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--usage-color);border-radius:1em;background:var(--surface);color:var(--ink);font-size:.8rem}
-#card-usage::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--usage-color)}
+#card-usage::before,.wb-usage::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--usage-color)}
 .detail-label{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-dim);margin-bottom:6px;font-weight:500}
 .detail-text{font-size:1rem;line-height:1.6;white-space:pre-wrap}
 .detail-comment{font-size:0.9rem;color:var(--ink-light);font-style:italic;line-height:1.5;white-space:pre-wrap}
@@ -262,9 +262,19 @@ button.card-item{width:100%;text-align:left;min-height:44px}
 .card-conflict-dialog button { margin:8px 8px 0 0; }
 @media(max-width:600px) { .card-conflict-dialog { padding:12px; } .card-conflict-dialog table { min-width:580px; } }
 #wb-tools[hidden],#wb-side[hidden]{display:none}
-#bs-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:16px;padding:20px;align-content:start;min-width:0;min-height:0;overflow-wrap:anywhere}
+#wb-usage-toggle:not([hidden]){display:flex;align-items:center;gap:6px;min-height:44px;margin-left:auto;font-size:.8rem;cursor:pointer}
+#wb-show-usage{appearance:none;cursor:pointer;width:32px;height:18px;border-radius:10px;background:var(--bg-2);border:1px solid var(--ink-dim);padding:2px}
+#wb-show-usage::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:var(--ink-light)}
+#wb-show-usage:checked{background:var(--accent-soft);border-color:var(--accent)}
+#wb-show-usage:checked::before{transform:translateX(14px);background:var(--ink)}
+@media(forced-colors:active){#wb-show-usage{appearance:auto}#wb-show-usage::before{display:none}}
+#bs-board{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:16px;padding:20px;align-content:start;min-width:0;min-height:0;overflow-wrap:anywhere}
 #bs-board[data-view=groups]{display:block;background-image:none}
 #bs-board .brainstorm-card{position:relative;width:auto;cursor:auto;transform:rotate(var(--tilt,0deg));padding:12px;gap:6px;min-width:0}
+.brainstorm-card:is(.composition-published,.composition-unpublished){border-color:var(--usage-color)}
+.brainstorm-card .card-jump{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;column-gap:5px;text-decoration:none}
+.brainstorm-card .sid{text-decoration:underline;text-underline-offset:3px}
+.wb-usage:not(:empty){display:inline-flex;align-items:center;gap:4px;font-size:.73rem;color:var(--ink)}
 .wb-text{white-space:pre-wrap;background:none;border:none;text-align:left;font-size:1rem;line-height:1.55;flex:1;overflow-wrap:anywhere;max-height:14em;overflow:auto}
 .wb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .wb-row select,.wb-member p{flex:1 1 180px}
@@ -352,6 +362,10 @@ button.card-item{width:100%;text-align:left;min-height:44px}
     <button class="btn" id="wb-discover" onclick="showBenchTab('discover')">Entdecken</button>
     <button class="btn" id="wb-pins" onclick="showBenchTab('pins')">Pins</button>
     <button class="btn" id="wb-groups" onclick="showBenchTab('groups')">Gruppen</button>
+    <label id="wb-usage-toggle" title="Bereits in Kompositionen verwendete Karten markieren">
+      <input id="wb-show-usage" type="checkbox" role="switch" aria-controls="bs-board" onchange="toggleBenchUsage()" checked>
+      In Kompositionen
+    </label>
   </div>
   <div class="brainstorm-toolbar" id="wb-tools">
     <button class="btn" onclick="shuffleBrainstorm()">⟳ Neu mischen</button>
@@ -2109,46 +2123,51 @@ function compositionStatusLabel(comp) {
 }
 
 function compositionUsageLookup() {
-  var lookup = new Map();
+  const markers = {
+    finished:  {kind:'unpublished', label:'In fertigem Werk', priority:1},
+    draft:     {kind:'unpublished', label:'In Entwurf', priority:2},
+    published: {kind:'published', label:'Veröffentlicht', priority:3}
+  };
+  const lookup = new Map();
   (Array.isArray(S.compositions) ? S.compositions : []).forEach(function(comp){
     if (!comp || !Array.isArray(comp.cardUids)) return;
-    var usage = compositionStatus(comp) === 'published' ? 'published' : 'unpublished';
+    const usage = markers[compositionStatus(comp)];
     comp.cardUids.forEach(function(cardUid){
-      if (lookup.get(cardUid) !== 'published') lookup.set(cardUid, usage);
+      if (usage.priority > (lookup.get(cardUid)?.priority || 0)) lookup.set(cardUid, usage);
     });
   });
   return lookup;
 }
 
 function compositionUsageDescription(usage) {
-  return usage === 'published' ? 'In veröffentlichter Komposition verwendet' :
-    usage === 'unpublished' ? 'In unveröffentlichter Komposition verwendet' : '';
+  return usage?.kind === 'published' ? 'In veröffentlichter Komposition verwendet' :
+    usage?.kind === 'unpublished' ? 'In unveröffentlichter Komposition verwendet' : '';
 }
 
-function updateCardUsageIndicator(usage, compositions) {
+function updateCardUsageIndicator(usage) {
   const indicator = $('card-usage');
   if (!indicator) return;
   indicator.hidden = !usage;
-  indicator.className = usage ? 'composition-' + usage : '';
+  indicator.className = usage ? 'composition-' + usage.kind : '';
   indicator.title = compositionUsageDescription(usage);
-  indicator.textContent = !usage ? '' : usage === 'published' ? 'Veröffentlicht' :
-    compositions.some(comp => compositionStatus(comp) === 'draft') ? 'In Entwurf' : 'In fertigem Werk';
+  indicator.textContent = usage?.label || '';
 }
 
 function refreshCompositionCardUsage() {
   if (UI.tab !== 'cards') return;
   var lookup = compositionUsageLookup();
-  updateCardUsageIndicator(lookup.get(UI.selectedCardUid), compositionsForCard(UI.selectedCardUid));
+  updateCardUsageIndicator(lookup.get(UI.selectedCardUid));
   document.querySelectorAll('#cards-tree [data-card-tree-uid]').forEach(function(node){
     var usage = lookup.get(node.dataset.cardTreeUid);
-    node.classList.toggle('composition-published', usage === 'published');
-    node.classList.toggle('composition-unpublished', usage === 'unpublished');
+    node.classList.toggle('composition-published', usage?.kind === 'published');
+    node.classList.toggle('composition-unpublished', usage?.kind === 'unpublished');
     if (usage) node.setAttribute('aria-description', compositionUsageDescription(usage));
     else node.removeAttribute('aria-description');
   });
 }
 
 function refreshCompositionMetadataViews() {
+  if (UI.tab === 'brainstorm') return refreshBenchUsage();
   if (UI.tab === 'cards') {
     refreshCompositionCardUsage();
     // Update existing backlink buttons in place so their focus and navigation survive.
@@ -2890,7 +2909,7 @@ function renderCardTree(card, depth, usageLookup) {
 
 function cardItemHtml(c, usageLookup) {
   var usage = usageLookup && usageLookup.get(c.uid);
-  var usageClass = usage ? ' composition-' + usage : '';
+  var usageClass = usage ? ' composition-' + usage.kind : '';
   var usageAttrs = usage ? ' aria-description="' + compositionUsageDescription(usage) + '"' : '';
   var sel = c.uid === UI.selectedCardUid ? ' selected' : '';
   var selectedAttrs = sel ? ' tabindex="0" aria-current="true"' : ' tabindex="-1"';
@@ -3000,7 +3019,7 @@ function renderCardDetail(usageLookup = compositionUsageLookup()) {
     '<div class="detail-section"><div class="detail-label">Status</div><span class="status-dot '+c.status+'"></span> '+c.status+'</div>' +
     (c.parentUid ? '<div class="detail-section"><div class="detail-label">Elternkarte</div>'+familyCardLink(findCard(c.parentUid))+'</div>' : '') +
     '<div class="detail-section"><div class="detail-label">Erstellt</div><div class="detail-meta">'+esc(c.createdAt)+'</div></div>';
-  updateCardUsageIndicator(usageLookup.get(c.uid), compositions);
+  updateCardUsageIndicator(usageLookup.get(c.uid));
   renderCompositionBacklinks(compositions);
 }
 
@@ -3771,6 +3790,26 @@ function benchLayout() {
   return {order,cols,rows:Math.max(rows,Math.ceil(order.length/cols))};
 }
 
+const BENCH_USAGE_KEY = 'rilke_brainstorm_show_usage';
+
+function toggleBenchUsage() {
+  refreshBenchUsage();
+  try { localStorage.setItem(BENCH_USAGE_KEY, $('wb-show-usage').checked ? '1' : '0'); }
+  catch (e) { toast('Anzeige nur für diese Sitzung geändert.'); }
+}
+
+function refreshBenchUsage() {
+  const lookup = $('wb-show-usage').checked ? compositionUsageLookup() : null;
+  for (const tile of $('bs-board').querySelectorAll('[data-bench-id]')) {
+    const usage = lookup?.get(tile.dataset.benchId);
+    tile.classList.toggle('composition-published', usage?.kind === 'published');
+    tile.classList.toggle('composition-unpublished', usage?.kind === 'unpublished');
+    const label = tile.querySelector('.wb-usage');
+    label.textContent = usage?.label || '';
+    label.title = compositionUsageDescription(usage);
+  }
+}
+
 function renderBrainstorm() {
   const board = $('bs-board'), w = bench(), discovering = benchTab === 'discover';
   const {order,cols,rows} = benchLayout();
@@ -3782,6 +3821,7 @@ function renderBrainstorm() {
     $('wb-'+key).setAttribute('aria-pressed',String(benchTab === key));
   }
   $('wb-tools').hidden = !discovering;
+  $('wb-usage-toggle').hidden = benchTab === 'groups';
   $('wb-side').hidden = !discovering;
   $('bs-info').textContent = order.length+' von '+brainstormOrder.length+' Karten';
   $('bs-cols').value = cols;
@@ -3816,11 +3856,13 @@ function renderBrainstorm() {
     pin.setAttribute('aria-pressed',String(pinned));
     actions.append(pin);
     if (c) actions.append(wbButton('+ Gruppe',() => editBenchGroup(null,id)));
-    const sid = c ? wbButton('Karte '+c.sid+' →',() => selectCard(id)) : wbNode('span','–');
-    sid.className = 'sid card-jump';
+    const sid = c ? wbButton('',() => selectCard(id)) : wbNode('span');
+    sid.className = 'card-jump';
+    sid.append(wbNode('span',c ? 'Karte '+c.sid+' →' : '–','sid'),wbNode('span','','wb-usage'));
     tile.append(sid,text,actions);
     board.append(tile);
   });
+  refreshBenchUsage();
   if (discovering) renderBrainstormConnections();
 }
 
@@ -4132,6 +4174,7 @@ function compositionSourceAvailable(cardUid, form) {
 }
 
 function refreshAfterCompositionInsertion(cardUid) {
+  if (UI.tab === 'brainstorm') return refreshBenchUsage();
   if (UI.tab === 'cards') {
     refreshCompositionCardUsage();
     if (UI.selectedCardUid === cardUid) renderCardDetail();
@@ -4828,6 +4871,7 @@ function doDeleteComp(compUid) {
    ═══════════════════════════════════════════ */
 
 async function init() {
+  $('wb-show-usage').checked = readLocalValue(BENCH_USAGE_KEY) !== '0';
   document.body.classList.add('app-loading');
   document.body.setAttribute('aria-busy', 'true');
   await load();

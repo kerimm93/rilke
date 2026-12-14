@@ -265,14 +265,14 @@ function reset() {
   for(const status of [undefined,'draft','finished','published']) {
     context.S.compositions[0].status=status;
     const snapshot=JSON.stringify(context.S);
-    assert.equal(context.compositionUsageLookup().get('card'),status==='published'?'published':'unpublished');
+    assert.equal(context.compositionUsageLookup().get('card').kind,status==='published'?'published':'unpublished');
     assert.equal(JSON.stringify(context.S),snapshot);
   }
   for(const other of ['draft','finished']) {
     const purple={uid:'p',cardUids:['card'],status:other}, green={uid:'g',cardUids:['card'],status:'published'};
     for(const comps of [[purple,green],[green,purple]]) {
       context.S.compositions=comps;
-      assert.equal(context.compositionUsageLookup().get('card'),'published');
+      assert.equal(context.compositionUsageLookup().get('card').kind,'published');
     }
   }
   context.S.compositions=[{uid:'typed',cardUids:[1, null, {}]}];
@@ -280,7 +280,7 @@ function reset() {
   context.S.compositions=[]; assert.equal(context.compositionUsageLookup().get('card'),undefined);
   reset(); context.UI.tab='cards';
   const lookup=context.compositionUsageLookup();
-  assert.equal(lookup.get('card'),'unpublished');
+  assert.equal(lookup.get('card').kind,'unpublished');
   context.renderCardsList(); const treeMarkup=nodes['cards-tree'].innerHTML;
   assert(treeMarkup.includes('composition-unpublished')); assert(treeMarkup.includes('aria-description="In unveröffentlichter Komposition verwendet"'));
   context.UI.searchQuery='Fenster'; context.renderCardsList();
@@ -304,7 +304,7 @@ function reset() {
   assert.strictEqual(visibleRow,rowIdentity,'visible refresh must preserve DOM identity/focus');
   context.document.querySelectorAll=()=>[];
   reset(); context.removeCompCard('a',0); assert.equal(context.compositionUsageLookup().get('card'),undefined);
-  context.addCardToComp('card'); assert.equal(context.compositionUsageLookup().get('card'),'unpublished');
+  context.addCardToComp('card'); assert.equal(context.compositionUsageLookup().get('card').kind,'unpublished');
   context.doDeleteComp('a'); assert.equal(context.compositionUsageLookup().get('card'),undefined);
   assert(context.S.deletedIds.a);
 
