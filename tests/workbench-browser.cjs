@@ -67,6 +67,71 @@ async function collectFromCards(browser,width) {
   await page.close();
   console.log('PASS collect from cards',width);
 }
+async function checkUsage(browser,width) {
+  const page = await browser.newPage({viewport:{width,height:700},hasTouch:width<700});
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  const click = locator => width < 700 ? locator.tap() : locator.click();
+  const button = name => page.getByRole('button',{name,exact:true});
+  const toggle = page.getByRole('switch',{name:'In Kompositionen'});
+  const tile = id => page.locator('[data-bench-id="'+id+'"]');
+  await load(page);
+  await page.evaluate(async()=>{
+    S.cards = Array.from({length:20},(_,i)=>({
+      uid:'u'+i,sid:String(i+1),text:'Zeile '+i,order:i,parentUid:null,childUids:[],
+      comment:'',status:'active',createdAt:now(),updatedAt:now()
+    }));
+    S.compositions = [
+      {...makeComposition('Tag',['u1']),status:'published'},
+      makeComposition('Abend',['u0','u1']),
+      {...makeComposition('Nacht',['u0','u2']),status:'finished'}
+    ];
+    S.workbench = {version:1,pins:['u0','u1'],groups:[]};
+    await save();
+    brainstormOrder = S.cards.map(c=>c.uid);
+    renderCards();
+  });
+  await click(button('Brainstorm'));
+  assert(await toggle.isChecked());
+  for (const [id,label] of [['u0','In Entwurf'],['u1','Veröffentlicht'],['u2','In fertigem Werk'],['u3','']]) {
+    assert.equal(await tile(id).locator('.wb-usage').textContent(),label);
+    assert(await tile(id).locator('.wb-text').isVisible());
+    if (label) {
+      const border = node => getComputedStyle(node).borderTopColor;
+      assert.equal(await tile(id).evaluate(border),await page.locator('[data-card-tree-uid="'+id+'"]').evaluate(border));
+    }
+  }
+  if (width<700) assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await click(tile('u0').locator('.wb-text'));
+  assert(await page.locator('.active.composition-unpublished').isVisible());
+  assert(await page.locator('.neighbor.composition-published').isVisible());
+  const snapshot = () => page.evaluate(()=>JSON.stringify([S,brainstormOrder,brainstormActiveUid,brainstormJitters]));
+  const before = await snapshot();
+  await click(toggle);
+  assert.equal(await snapshot(),before);
+  const marked = page.locator('#bs-board :is(.composition-published,.composition-unpublished,.wb-usage:not(:empty))');
+  assert.equal(await marked.count(),0);
+  await click(button('⟳ Neu mischen'));
+  assert.equal(await marked.count(),0);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>_persistenceReady);
+  assert(await page.locator('[data-card-tree-uid="u1"].composition-published').isVisible());
+  await click(button('Brainstorm'));
+  assert(!(await toggle.isChecked()));
+  await click(button('Pins · 2'));
+  assert.equal(await marked.count(),0);
+  await toggle.press('Space');
+  assert(await toggle.isChecked());
+  assert.equal(await tile('u1').locator('.wb-usage').textContent(),'Veröffentlicht');
+  await click(button('Gruppen · 0'));
+  assert(await toggle.isHidden());
+  await click(button('Entdecken'));
+  assert.equal(await tile('u0').locator('.wb-usage').textContent(),'In Entwurf');
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log('PASS board usage',width);
+}
 async function workflow(browser,width) {
   const context = await browser.newContext({viewport:{width,height:820},hasTouch:width<1000});
   const page = await context.newPage();
@@ -191,6 +256,7 @@ async function workflow(browser,width) {
 (async()=>{
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
   try {
+    for (const width of [320,375,820,1366]) await checkUsage(browser,width);
     for (const width of [375,1366]) await collectFromCards(browser,width);
     for (const width of [375,820,1366]) await workflow(browser,width);
   }

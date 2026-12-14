@@ -72,6 +72,8 @@ Direkt unter dem Kartentext und dem optionalen Kartenkommentar führen **Vorige 
 
 Unter **Brainstorm → Kartenboard** teilen sich Raster und mobile Liste dieselben Daten. Mit **Pin** bleibt eine Karte beim Mischen erhalten. Über **+ Gruppe** kann dieselbe Karte in mehreren Sammlungen stehen. Dazu braucht sie keinen Pin. Die Auslage und die Fokuskarte bleiben flüchtig. Auf dem Smartphone entfällt das Speichern räumlicher Nachbarschaften.
 
+Der Schalter **In Kompositionen** zeigt unter **Entdecken** und **Pins**, welche Karten du schon verwendet hast. Wie im Zettelkasten steht Violett für Entwürfe und fertige, unveröffentlichte Werke. Grün hat Vorrang, sobald eine Karte in einem veröffentlichten Werk vorkommt. Zum freien Brainstormen kannst du die Hinweise ausblenden. Alle Karten bleiben an ihrem Platz. Die Anzeige ist anfangs eingeschaltet und der Browser merkt sich deine Wahl lokal.
+
 Auch direkt unter **Karten → Aktionen → Zu Gruppe hinzufügen** kannst du eine bestehende Gruppe wählen oder eine neue mit Notiz anlegen. Ein Häkchen zeigt bestehende Zuordnungen. Danach kannst du an derselben Stelle in der Kartenliste weiterlesen.
 
 Unter **Gruppen** lassen sich Name und mehrzeilige Notiz bearbeiten. **+ Abfolge** setzt „vor“ oder „direkt vor“. Tippe eine Regel an, um sie zu ändern oder aufzuheben. Die Regeln gelten nur in dieser Gruppe. Fehlen Karten oder wurden sie archiviert, bleiben die Verweise sichtbar und können entfernt werden.
