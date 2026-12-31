@@ -16,6 +16,19 @@ assert.throws(()=>order(g,['E']));
 assert.throws(()=>order(g,['A','A']));
 assert.equal(order(g,['D','A','C','E']).selected.join(''),'DABCE');
 assert.equal(order(group('AB!','BC!','AC'),['A']).selected.join(''),'ABC');
+for (const rules of [['EA!'],['DB'],['EA!','DB'],['EA!','AD!','DB']]) {
+  const partial = group(...rules);
+  for (const prefix of [[],['C']]) {
+    const {completion} = order(partial,prefix);
+    const ids = order(partial,completion).selected.join('');
+    assert(ids.startsWith(prefix.join('')));
+    assert.equal([...ids].sort().join(''),'ABCDE');
+    for (const [a,b,flag] of rules) {
+      assert(ids.indexOf(a) < ids.indexOf(b));
+      if (flag === '!') assert(ids.includes(a+b));
+    }
+  }
+}
 // Compare every sequence offered to the user against brute force on five cards.
 function permutations(ids) {
   return ids.length ? ids.flatMap(x=>permutations(ids.filter(y=>y!==x)).map(rest=>x+rest)) : [''];

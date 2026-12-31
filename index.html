@@ -499,9 +499,14 @@ function benchOrder(group, prefix = []) {
   for (const id of prefix) take(blocks.get(id));
   const choices = [...available].map(b => b.ids);
   const selected = ordered.slice();
-  for (const block of available) take(block);
+  // The planner stores one start ID per block, including for direct chains.
+  const completion = prefix.slice();
+  for (const block of available) {
+    completion.push(block.ids[0]);
+    take(block);
+  }
   if (ordered.length !== members.size) fail();
-  return {choices,selected};
+  return {choices,selected,completion};
 }
 
 function validateBench(w) {
@@ -3679,10 +3684,15 @@ function showBenchTab(tab) {
 }
 
 function renderBenchPlan(box,g) {
-  const {choices,selected} = benchOrder(g,benchPlan.prefix);
+  const {choices,selected,completion} = benchOrder(g,benchPlan.prefix);
   box.append(wbNode('h3',g.name+' · Reihenfolge'));
   const actions = wbNode('div',null,'wb-row');
   actions.append(wbButton('Zur Gruppe',() => showBenchTab('groups')));
+  if (choices.length) actions.append(wbButton('Reihenfolge ergänzen',() => {
+    benchPlan.prefix = completion;
+    renderBrainstorm();
+    $('wb-choices').focus();
+  },true));
   if (selected.length) actions.append(wbButton('Letzten Schritt zurück',() => {
     benchPlan.prefix.pop();
     renderBrainstorm();
