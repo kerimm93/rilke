@@ -181,7 +181,7 @@ async function workflow(browser,width) {
   await click('Name & Notiz');
   await page.getByLabel('Gruppennotiz').fill('Nacht\nLicht');
   await click('Speichern');
-  for (const [from,to,kind] of [['A','B','direct'],['D','E','before'],['E','D','before']]) {
+  for (const [from,to,kind] of [['E','A','direct'],['D','B','before'],['B','D','before']]) {
     await click('+ Abfolge');
     for (const [label,id] of [['Erste Karte',from],['Zweite Karte',to],['Abfolge',kind]])
       await page.locator('#wb-dialog select[aria-label="'+label+'"]').selectOption(id);
@@ -199,10 +199,10 @@ async function workflow(browser,width) {
   await click('Gruppen · 2');
   if (width<700) assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth && $('bs-board').scrollWidth<=$('bs-board').clientWidth));
   await click('Zu Komposition');
-  for (const text of ['4 · Zeile D','1 · Zeile A ↓ 2 · Zeile B','3 · Zeile C','5 · Zeile E']) await click(text);
+  for (const text of ['4 · Zeile D','5 · Zeile E ↓ 1 · Zeile A','3 · Zeile C','2 · Zeile B']) await click(text);
   await click('Komposition erstellen');
   const state = await page.evaluate(()=>S);
-  assert.deepEqual(state.compositions[0].cardUids,[...'DABCE']);
+  assert.deepEqual(state.compositions[0].cardUids,[...'DEACB']);
   assert.equal(state.compositions[0].note,'Nacht\nLicht');
   assert.equal(state.compositions[0].status,'draft');
   assert.equal(state.cards.length,26);
@@ -210,6 +210,20 @@ async function workflow(browser,width) {
   assert.deepEqual(state.workbench,stored);
   await click('← Zur Werkbank');
   assert(await page.locator('#wb-groups[aria-pressed=true]').isVisible());
+  // Both rules reverse the collection order. C remains unconstrained.
+  await click('Zu Komposition');
+  if (width === 375) await click('4 · Zeile D');
+  await click('Reihenfolge ergänzen');
+  const preview = await page.locator('#bs-board ol li').allTextContents();
+  assert.equal(preview.length,5);
+  await click('Komposition erstellen');
+  const ids = await page.evaluate(async () => (await idbGetState()).compositions.at(-1).cardUids);
+  assert.deepEqual([...ids].sort(),[...'ABCDE']);
+  assert(ids.indexOf('D') < ids.indexOf('B'));
+  assert.equal(ids.indexOf('E') + 1,ids.indexOf('A'));
+  if (width === 375) assert.equal(ids[0],'D');
+  assert.deepEqual(preview.map(label=>label.at(-1)),ids);
+  await click('← Zur Werkbank');
   if (width===375) {
     await page.evaluate(async()=>{ await navigator.serviceWorker.ready; });
     await page.context().setOffline(true);
