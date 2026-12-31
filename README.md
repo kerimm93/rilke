@@ -78,7 +78,7 @@ Auch direkt unter **Karten → Aktionen → Zu Gruppe hinzufügen** kannst du ei
 
 Unter **Gruppen** lassen sich Name und mehrzeilige Notiz bearbeiten. **+ Abfolge** setzt „vor“ oder „direkt vor“. Tippe eine Regel an, um sie zu ändern oder aufzuheben. Die Regeln gelten nur in dieser Gruppe. Fehlen Karten oder wurden sie archiviert, bleiben die Verweise sichtbar und können entfernt werden.
 
-**Zu Komposition** zeigt die zulässigen nächsten Karten oder zusammenhängenden Blöcke. Wähle die Reihenfolge Schritt für Schritt, bei Bedarf mit „Letzten Schritt zurück“. Erst **Komposition erstellen** speichert einen Entwurf. Die Gruppennotiz wird kopiert. Spätere Änderungen an Reihenfolge, Titel und Notiz sind unabhängig. Kartentexte und Kartenkommentare bleiben über die UID geteilt.
+**Zu Komposition** zeigt die zulässigen nächsten Karten oder zusammenhängenden Blöcke. **Reihenfolge ergänzen** ordnet alle übrigen Karten nach den festgelegten Abfolgen ein und zeigt die vollständige Reihenfolge zur Prüfung. Bereits gewählte Karten bleiben am Anfang. Alternativ wähle die Reihenfolge Schritt für Schritt, bei Bedarf mit „Letzten Schritt zurück“. Erst **Komposition erstellen** speichert einen Entwurf. Die Gruppennotiz wird kopiert. Spätere Änderungen an Reihenfolge, Titel und Notiz sind unabhängig. Kartentexte und Kartenkommentare bleiben über die UID geteilt.
 
 #### Speicherung und Gerätewechsel
 
